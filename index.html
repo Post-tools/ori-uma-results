@@ -182,7 +182,11 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 ---------------------
 1着: 海外ウマ娘A - 総合 23pt (Sec1: 23)
 2着: サンコウニシテネ - 総合 19pt [同着判定1D5: 3] (Sec1: 19)   ← 「1着:」「1位:」どちらでも読めます</pre>
-<pre class="sample">1. エンドライン (86)       ← 「番号. 名前 (合計)」の形も読めます
+<pre class="sample">・JBCスプリント            ← 記号の無いレース名の行も読めます（次の行が着順なら）
+1着:イチゴスイート
+2着:名もなきウマ娘B
+
+1. エンドライン (86)       ← 「番号. 名前 (合計)」の形も読めます
 2. ユフォリアルージュ (67)</pre>
 <p class="muted" style="margin:0 0 2px">・見出しが無い結果は、確認の画面でレース名を入れます。開催時期は、下の「開催時期の指定がないとき」に入れてください。<br>・「海外ウマ娘A」「名も無きウマ娘Ｂ」のように「ウマ娘」とA、B…で終わる名前はモブとして扱い、記録には残しますが、登録者には追加しません。</p>
 <details style="margin:6px 0"><summary class="muted" style="cursor:pointer"><b>貼り付けられる形2：このツールの「テキスト出力」を貼り戻すとき</b></summary>
@@ -934,6 +938,14 @@ function parseBulkResults(text,def){
       const note=def.ptsNote?[pts===null?'':`${pts}pt`,tr?`同着判定1D5:${tr[1]}`:''].filter(Boolean).join('／'):'';
       cur.results.push({rank:toRank(m[1]),name,note});return;
     }
+    // 記号の無いレース名の行（「・JBCスプリント」など）：次の行が「1着:」「1.」の形なら見出しとして読む
+    {const nx=nextLine(i);
+     if(!/^[◆▼■【]/.test(line)&&(threadRankRe.test(nx)||/^[0-9０-９]+\s*[.．]/.test(nx))){
+      const h=threadRaceTitle(line.replace(/^[・●○◎◇★☆＊*\-－]+\s*/u,''));
+      if(!h.race){errors.push(`${no}行目：レース名が読み取れません。`);cur=null;return}
+      if(!period){errors.push(`${no}行目：「${h.race}」の開催時期が分かりません（「開催時期の指定がないとき」を入れてください）。`);cur=null;threadCur='skip';return}
+      cur={period,race:h.race,type:h.overseas?'海外レース':type,kind,results:[],line:no};recs.push(cur);threadCur=true;return;
+    }}
     threadCur=false;
     if(line.startsWith('◆')){
       const t=line.slice(1).trim();
