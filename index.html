@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>オリウマ 戦績まとめツール</title>
+<style>
+/* 配色は変数にまとめ、ライト／ダークで切り替えます（html の data-theme 属性） */
+:root{--bg:#f4f6fa;--text:#222;--card:#fff;--border:#d8dfeb;--input-border:#c5cde0;--input-bg:#fff;--btn:#e3e8f1;--btn-text:#222;--primary:#2f5d8f;--primary-text:#fff;--danger-bg:#f6dede;--danger-text:#8a1f1f;--muted:#667;--rowhead:#555;--rec-border:#dde3ee;--rec-bg:#fafbfd;--ok:#1d6b2f;--err:#b02020;--header:#2f5d8f;--thead:#eef2f8;--tborder:#e3e8f1;--accent:#2f5d8f;--warn:#a35a00;--edge:max(16px,calc((100% - 900px)/2 + 16px))}
+:root[data-theme=dark]{--bg:#12161d;--text:#e6e9ef;--card:#1b212b;--border:#2f3846;--input-border:#3c4757;--input-bg:#12171f;--btn:#2c3544;--btn-text:#e6e9ef;--primary:#4a86c5;--primary-text:#fff;--danger-bg:#4a2327;--danger-text:#ffb4b4;--muted:#9aa4b5;--rowhead:#b4bccb;--rec-border:#2f3846;--rec-bg:#18202a;--ok:#6fd08c;--err:#ff8c8c;--header:#1f3a5c;--thead:#263040;--tborder:#2f3846;--accent:#4a86c5;--warn:#f0b429}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Sans","Yu Gothic",Meiryo,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+/* ヘッダーとタブの左右の余白を、本文（最大幅900px・中央）の左端にそろえる */
+header{background:var(--header);color:#fff;padding:14px var(--edge);display:flex;justify-content:space-between;align-items:center;gap:10px 16px;flex-wrap:wrap}
+header h1{margin:0;font-size:20px}
+header p{margin:2px 0 0;font-size:13px;opacity:.9}
+.theme-switch{display:flex;gap:4px;flex:none}
+.theme-switch button{width:34px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,.18);color:#fff}
+.theme-switch button[aria-checked=true]{background:#fff;color:#2f5d8f;font-weight:bold}
+main{max-width:900px;margin:0 auto;padding:16px}
+section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px}
+h2{margin:0 0 10px;font-size:17px}
+label{display:block;font-weight:bold;font-size:13px;margin:8px 0 3px}
+input[type=text],input[type=number],select,textarea{width:100%;padding:8px 10px;border:1px solid var(--input-border);border-radius:8px;font-size:15px;font-family:inherit;background:var(--input-bg);color:var(--text)}
+textarea{min-height:240px;resize:vertical}
+button{padding:8px 14px;border:0;border-radius:8px;background:var(--btn);color:var(--btn-text);font-size:14px;cursor:pointer;font-family:inherit}
+button.primary{background:var(--primary);color:var(--primary-text);font-weight:bold}
+button.danger{background:var(--danger-bg);color:var(--danger-text)}
+button.small{padding:4px 9px;font-size:12px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:grid;grid-template-columns:90px 1fr 1fr 36px;gap:6px;margin-bottom:6px;align-items:center}
+.row-head{font-size:12px;font-weight:bold;color:var(--rowhead)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.muted{color:var(--muted);font-size:13px}
+.rec{border:1px solid var(--rec-border);border-radius:8px;padding:8px 10px;margin:6px 0;background:var(--rec-bg)}
+.rec b{font-size:15px}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--btn);font-size:12px;font-weight:normal}
+.rec ol{margin:4px 0 6px;padding-left:0;list-style:none;font-size:14px}
+.status{margin-top:8px;font-size:13px;color:var(--ok);min-height:1.3em}
+.status.err{color:var(--err)}
+.editing{outline:3px solid #f0b429}
+details summary{cursor:pointer;font-weight:bold}
+[hidden]{display:none!important}
+#tabs{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;gap:6px;padding:8px var(--edge)}
+#tabs button{white-space:nowrap;background:var(--btn)}
+#tabs button[aria-selected=true]{background:var(--primary);color:var(--primary-text);font-weight:bold}
+details.period-group{border-top:2px solid var(--accent);margin-top:12px;padding-top:6px}
+details.period-group>summary{font-size:16px;font-weight:bold;cursor:pointer;padding:2px 0}
+.agg-table{border-collapse:collapse;width:100%;margin-top:8px;font-size:14px}
+.agg-table th{text-align:left;padding:4px 6px;background:var(--thead)}
+.agg-table td{padding:4px 6px;border-top:1px solid var(--tborder)}
+@media(max-width:600px){#tabs{position:static}}
+.warn{color:var(--warn)}
+.member-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:4px 0;border-top:1px solid var(--tborder)}
+.member-name{min-width:140px;font-weight:bold}
+pre.sample{background:var(--rec-bg);border:1px solid var(--rec-border);border-radius:8px;padding:8px 10px;overflow-x:auto;font-size:13px;white-space:pre-wrap;margin:6px 0}
+.guide details{border-top:1px solid var(--border);padding:6px 0}
+.guide details>summary{font-size:15px;padding:4px 0}
+.guide p,.guide li{font-size:14px;margin:4px 0}
+.guide ol,.guide ul{margin:4px 0;padding-left:22px}
+.msglist{font-size:13px;margin:4px 0;padding-left:20px}
+@media(max-width:600px){.two{grid-template-columns:1fr}.row{grid-template-columns:70px 1fr 1fr 36px}}
+</style>
+<script>
+// 画面の明るさ（ライト／ダーク／PCの設定に合わせる）。画面が一瞬ちらつかないように、先に反映します。
+(function(){var c='auto';try{c=localStorage.getItem('oriuma_results_theme')||'auto'}catch(e){}
+var d=c==='dark'||(c==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
+document.documentElement.setAttribute('data-theme',d?'dark':'light');document.documentElement.style.colorScheme=d?'dark':'light'})();
+</script>
+</head>
+<body>
+<header>
+<div>
+<h1>オリウマ 戦績まとめツール</h1>
+<p>開催時期ごと・レースごとに「誰が何着だったか」を記録して、テキストで出力します。データはこのブラウザ内に自動保存されます。</p>
+</div>
+<div class="theme-switch" id="themeSwitch" role="radiogroup" aria-label="表示モード">
+<button type="button" role="radio" data-theme-choice="light" aria-label="ライト" title="ライト（明るい画面）"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+<button type="button" role="radio" data-theme-choice="dark" aria-label="ダーク" title="ダーク（暗い画面）"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+<button type="button" role="radio" data-theme-choice="auto" aria-label="端末の設定に合わせる" title="端末の設定に合わせる（PC・スマホ・タブレット）"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button>
+</div>
+
+</header>
+<nav id="tabs" role="tablist" aria-label="画面の切り替え">
+<button type="button" role="tab" data-tabbtn="input">記録入力</button>
+<button type="button" role="tab" data-tabbtn="list">記録一覧</button>
+<button type="button" role="tab" data-tabbtn="output">テキスト出力</button>
+<button type="button" role="tab" data-tabbtn="bulk">一括設定</button>
+<button type="button" role="tab" data-tabbtn="manage">設定・保存</button>
+<button type="button" role="tab" data-tabbtn="guide">使い方</button>
+</nav>
+<main>
+
+<section data-tab="input" id="secForm">
+<h2>記録を入力する</h2>
+<div class="two">
+<div><label for="period">開催時期（例：第3ターン）</label><input id="period" type="text" list="periodList" autocomplete="off"></div>
+<div><label for="race">レース名（例：皐月賞）</label><input id="race" type="text" list="raceList" autocomplete="off"></div>
+</div>
+<label for="periodKind">この記録の種類（プレ・オープニングで決まったものか、本編か）</label>
+<select id="periodKind"><option value="main">本編</option><option value="pre">プレ・オープニング</option></select>
+<label for="raceType">レースの区分</label>
+<select id="raceType"><option>対象レース</option><option>対象外レース</option><option>海外レース</option></select>
+<datalist id="periodList"></datalist><datalist id="raceList"></datalist><datalist id="nameList"></datalist>
+<label>着順表</label>
+<div class="row row-head"><span>着順</span><span>名前</span><span>備考（任意）</span><span></span></div>
+<div id="rows"></div>
+<div class="actions">
+<button id="addRow" type="button">＋ 行を追加</button>
+<button id="fillEntries" type="button" disabled title="「設定・保存」タブでマネージャーのデータを取り込むと使えます">出走予定から名前を入れる</button>
+</div>
+<p class="muted">着順は数字（1, 2, 3…）を入れると「1着」と表示されます。同着は同じ数字を入れてください。「競走中止」「出走取消」など文字も入れられます。名前が空の行は保存されません。</p>
+<div class="actions">
+<button id="saveRec" class="primary" type="button">この記録を保存</button>
+<button id="cancelEdit" type="button" style="display:none">編集をやめる</button>
+</div>
+<div id="recStatus" class="status"></div>
+</section>
+
+<section data-tab="input">
+<p class="muted" style="margin:0 0 8px">着順は、上の「着順表」に<b>手で入力するだけでも</b>記録できます。次の「ダイスツールの結果の取り込み」は、使いたい人だけが使う補助です（使わなくて構いません）。</p>
+<details id="aggBox"><summary style="font-size:17px;font-weight:bold;margin-bottom:6px;cursor:pointer">任意：ダイスツールの結果を取り込む</summary>
+<p class="muted">別のダイスツール（掲示板投稿テンプレート作成ツール）を使った人向けです。そのツールで作った「結果のテキスト」を、そのまま貼り付けます。着順は、そのツールの結果をそのまま使います（このツールでは計算し直しません）。標準・コンパクト・詳細・マークダウン・枠付きの、どの形式でも読み取れます。複数のレースが入っていても大丈夫です。</p>
+<textarea id="aggInput" style="min-height:130px" placeholder="例&#10;🏆 【東京ダービー】 結果&#10;---------------------&#10;1着: ランカイフォン - 総合 15pt (Sec1: 15)&#10;2着: 名も無きウマ娘B - 総合 14pt (Sec1: 14)"></textarea>
+<label><input id="aggNote" type="checkbox" checked> 合計ポイント（pt）と同着判定の出目を、備考に入れる</label>
+<div class="actions"><button id="aggRun" class="primary" type="button">読み取る</button><button id="aggApply" type="button" disabled>この結果を着順表に入れる</button></div>
+<div id="aggRaceBox" style="display:none"><label for="aggRace">取り込むレース</label><select id="aggRace"></select></div>
+<div id="aggResult"></div>
+<div id="aggStatus" class="status"></div>
+</details>
+</section>
+<section data-tab="list">
+<h2>記録の一覧</h2>
+<div class="two">
+<div><label for="listKind">時期の種類で絞り込む</label><select id="listKind"><option value="__all">すべて</option><option value="pre">プレ・オープニング</option><option value="main">本編</option></select></div>
+<div><label for="listPeriod">開催時期で絞り込む</label><select id="listPeriod"></select></div>
+<div><label for="listQuery">名前・レース名で探す</label><input id="listQuery" type="text" placeholder="例：サンプル、皐月賞"></div>
+</div>
+<div class="actions"><button type="button" class="small" id="listOpenAll">すべて開く</button><button type="button" class="small" id="listCloseAll">すべて閉じる</button><span id="listCount" class="muted" style="align-self:center"></span></div>
+<div id="recList"></div>
+</section>
+
+<section data-tab="output">
+<h2>テキスト出力</h2>
+<div class="two">
+<div><label for="outKind">出力する範囲</label><select id="outKind"><option value="__all">すべて（プレ・オープニング＋本編）</option><option value="pre">プレ・オープニングのみ</option><option value="main">本編のみ</option></select></div>
+<div><label for="outPeriod">出力する開催時期</label><select id="outPeriod"></select></div>
+<div><label for="outTitle">見出し（任意）</label><input id="outTitle" type="text" placeholder="例：○○杯キャンペーン 戦績"></div>
+</div>
+<label><input id="outNote" type="checkbox" checked> 備考を含める</label>
+<label><input id="outTypeHead" type="checkbox"> 区分（対象レース／対象外レース／海外レース）の見出しを付ける</label>
+<label><input id="outKindHead" type="checkbox"> 時期の種類（プレ・オープニング／本編）の見出しを付ける</label>
+<label><input id="outSortPeriod" type="checkbox" checked> 開催時期の見出しを付ける</label>
+<textarea id="outText" readonly></textarea>
+<div class="actions">
+<button id="copyText" class="primary" type="button">テキストをコピー</button>
+<button id="dlText" type="button">.txt でダウンロード</button>
+</div>
+<div id="outStatus" class="status"></div>
+</section>
+
+<section data-tab="bulk">
+<h2>登録者の一括登録</h2>
+<p class="muted">参加者の名前を、まとめて登録します。登録した名前は、「記録入力」で名前を入れるときの候補に出ます（打ち間違いの防止になります）。1行に1人で入れてください（カンマ「,」や読点「、」で区切っても大丈夫です）。すでに登録済みの名前は、重ねて登録しません。</p>
+<textarea id="memberInput" style="min-height:120px" placeholder="例&#10;サンコウニシテネ&#10;タイコウスルヨ&#10;マケルキシナイ"></textarea>
+<div class="actions"><button id="memberAdd" class="primary" type="button">登録する</button><button id="memberFromMgr" type="button" disabled>マネージャーのキャラクターを登録者に追加</button></div>
+<div id="memberStatus" class="status"></div>
+</section>
+
+<section data-tab="bulk">
+<h2>登録者の一覧 <span id="memberCount" class="muted"></span></h2>
+<div id="memberUnreg"></div>
+<div id="memberList"></div>
+</section>
+
+<section data-tab="bulk">
+<h2>戦績の一括取り込み</h2>
+<p class="muted">戦績を、テキストでまとめて取り込みます。このツールの「テキスト出力」と同じ書式なので、出力したテキストをそのまま貼り戻すこともできます。取り込む前に、内容を確認できます。取り込んだ直後なら、取り消せます。</p>
+<p class="muted" style="margin-bottom:2px"><b>書式</b>（行の頭の記号で意味が決まります）</p>
+<pre class="sample">◆プレ・オープニング      ← 種類（◆プレ・オープニング／◆本編）。省略できます
+【ジュニア6月後半】       ← 開催時期
+▼対象レース              ← レースの区分（▼対象レース／▼対象外レース／▼海外レース）。省略できます
+■アルテミスS             ← レース名
+1着　サンコウニシテネ（逃げ切り）   ← 着順　名前（備考）。備考は省略できます
+2着　タイコウスルヨ
+競走中止　マケルキシナイ    ← 着順は文字でも書けます</pre>
+<div class="actions"><button id="bulkSample" type="button">見本を入れる</button></div>
+<div class="two">
+<div><label for="bulkPeriod">開催時期の指定がないときの開催時期（任意）</label><input id="bulkPeriod" type="text" placeholder="例：第1ターン"></div>
+<div><label for="bulkKind">種類の指定がないとき</label><select id="bulkKind"><option value="main">本編</option><option value="pre">プレ・オープニング</option></select></div>
+<div><label for="bulkType">区分の指定がないとき</label><select id="bulkType"><option>対象レース</option><option>対象外レース</option><option>海外レース</option></select></div>
+<div><label for="bulkDup">同じ記録（種類・開催時期・レース名が同じもの）がすでにあるとき</label><select id="bulkDup"><option value="skip">取り込まない（いまの記録を残す）</option><option value="replace">置き換える（着順を新しい内容にする）</option><option value="add">別の記録として追加する</option></select></div>
+</div>
+<label><input id="bulkAddMembers" type="checkbox" checked> 出てきた名前を、登録者にも追加する</label>
+<textarea id="bulkText" style="min-height:240px" placeholder="ここに戦績のテキストを貼り付けます"></textarea>
+<div class="actions"><button id="bulkPreview" class="primary" type="button">内容を確認する</button><button id="bulkImport" type="button" disabled>この内容で取り込む</button><button id="bulkUndo" type="button" class="danger" style="display:none">直前の取り込みを取り消す</button></div>
+<div id="bulkResult"></div>
+<div id="bulkStatus" class="status"></div>
+</section>
+
+<section data-tab="manage">
+<h2>開催時期の並び順・名前の変更</h2>
+<p class="muted">出力は、ここに並んでいる順になります。同じ開催時期の中は、対象レース→対象外レース→海外レースの順です。</p>
+<div id="periodManage"></div>
+</section>
+
+<section data-tab="manage">
+<h2>マネージャーのデータを取り込む（任意）</h2>
+<p class="muted">「オリウマレースマネージャー」で「プロジェクト全体をJSONファイルに保存」したファイルを選ぶと、開催時期・レース名・キャラクター名が入力候補に出ます。出走予定を、着順表の名前に入れることもできます。マネージャー側のデータは変更しません。</p>
+<input id="importMgr" type="file" accept=".json,application/json">
+<div id="mgrStatus" class="status"></div>
+</section>
+
+<section data-tab="manage">
+<h2>このツールのデータの保存・復元</h2>
+<p class="muted">データはこのブラウザに自動保存されますが、消える可能性があります。定期的にJSONファイルとして保存してください。</p>
+<div class="actions">
+<button id="exportJson" class="primary" type="button">JSONで保存</button>
+<label style="margin:0"><span class="muted">JSONから復元：</span><input id="importJson" type="file" accept=".json,application/json"></label>
+<button id="resetAll" class="danger" type="button">全データを消す</button>
+</div>
+<div id="backupStatus" class="status"></div>
+</section>
+
+<section data-tab="guide" class="guide">
+<h2>使い方ガイド</h2>
+<p class="muted">このツールは、オリウマレースシナリオの「誰が何着だったか」を、開催時期ごと・レースごとに記録して、掲示板に貼れるテキストで出力するためのものです。</p>
+
+<details open><summary>はじめに：基本の流れ</summary>
+<ol>
+<li>「<b>記録入力</b>」タブを開きます。</li>
+<li>「開催時期」（例：第3ターン）と「レース名」（例：皐月賞）を入れます。</li>
+<li>「この記録の種類」で、<b>プレ・オープニング</b>で決まった記録か、<b>本編</b>の記録かを選びます。</li>
+<li>「着順表」に、着順と名前を入れます（備考は任意です）。行が足りなければ「＋ 行を追加」を押します。</li>
+<li>「この記録を保存」を押します。</li>
+<li>「<b>記録一覧</b>」で、保存した内容を確認できます。</li>
+<li>「<b>テキスト出力</b>」タブで、掲示板に貼るテキストを作り、「テキストをコピー」を押します。</li>
+</ol>
+<p>データは、お使いの端末のブラウザの中に自動で保存されます。保存ボタンを押さなくても、記録を保存した時点で残ります。</p>
+</details>
+
+<details><summary>着順の書き方</summary>
+<ul>
+<li>着順は<b>数字</b>（1、2、3…）で入れます。「1着」と表示されます。</li>
+<li><b>同着</b>は、同じ数字を入れます（例：2人とも「1」）。</li>
+<li>「競走中止」「出走取消」などの<b>文字</b>も入れられます。数字の着順の後ろに並びます。</li>
+<li>名前が空の行は、保存されません。</li>
+<li>備考には、合計ポイントやひとことなどを自由に書けます。出力に含めるかは、「テキスト出力」で選べます。</li>
+</ul>
+</details>
+
+<details><summary>プレ・オープニングと本編の違い</summary>
+<ul>
+<li>記録には、<b>種類</b>（プレ・オープニング／本編）を付けます。<b>開催時期の名前では区別しません。</b>プレ・オープニングで決まった時期も、本編と同じ書き方で入れられます。同じ名前の時期（例：11月後半）を、両方に使っても大丈夫です。</li>
+<li>一覧と出力では、<b>プレ・オープニングが先、本編があと</b>に並びます。</li>
+<li>「記録一覧」では、種類で絞り込めます。「テキスト出力」では、「出力する範囲」で、すべて／プレ・オープニングのみ／本編のみ を選べます。</li>
+<li>種類をあとから変えるときは、「設定・保存」タブの開催時期の一覧で、時期ごとに変えられます。</li>
+</ul>
+</details>
+
+<details><summary>レースの区分（対象・対象外・海外）</summary>
+<p>記録ごとに、「対象レース」「対象外レース」「海外レース」を選べます。同じ開催時期の中では、<b>対象レース → 対象外レース → 海外レース</b>の順に並びます。「テキスト出力」で、区分ごとの見出し（▼対象レース など）を付けることもできます。</p>
+</details>
+
+<details><summary>記録の編集・削除</summary>
+<ul>
+<li>「記録一覧」で、記録ごとの「編集」を押すと、「記録入力」タブに内容が出ます。直して「変更を保存」を押します。</li>
+<li>「削除」は、確認のあとで消えます。元に戻せないので、大事なデータは先にJSONで保存しておくと安心です。</li>
+<li>一覧が長いときは、開催時期や種類で絞り込んだり、名前・レース名で探したりできます。</li>
+</ul>
+</details>
+
+<details><summary>テキスト出力の使い方</summary>
+<ul>
+<li>「出力する範囲」で、すべて／プレ・オープニングのみ／本編のみ を選べます。</li>
+<li>開催時期を1つだけ選んで出力することもできます。</li>
+<li>見出し（タイトル）、備考、開催時期の見出し、区分の見出し、種類の見出しは、チェックで入れたり外したりできます。</li>
+<li>「テキストをコピー」で貼り付け用にコピーできます。「.txt でダウンロード」でファイルにもできます。</li>
+</ul>
+<p>出力の例：</p>
+<pre class="sample">◆プレ・オープニング
+
+【ジュニア6月後半】
+■アルテミスS
+1着　サンコウニシテネ
+2着　タイコウスルヨ
+
+◆本編
+
+【第1ターン】
+■皐月賞
+1着　サンコウニシテネ</pre>
+</details>
+
+<details><summary>一括設定：登録者と戦績をまとめて入れる</summary>
+<p>「<b>一括設定</b>」タブで、登録者と戦績を、まとめて入れられます。</p>
+<ul>
+<li><b>登録者の一括登録:</b> 名前を1行に1人で貼り付けて、「登録する」を押します。登録した名前は、記録入力の名前の候補に出ます。名前を変えると、記録の中の名前も一緒に直ります。</li>
+<li><b>戦績の一括取り込み:</b> 決まった書式のテキストを貼り付けて、「内容を確認する」→「この内容で取り込む」の順に押します。書式は、タブの中に見本があります。「見本を入れる」で、すぐ試せます。</li>
+<li>確認の画面で、取り込む件数、同じ記録がすでにある件数、読み取れない行（エラー）が分かります。エラーがあるときは、取り込めません。行を直してください。</li>
+<li>取り込んだ直後は、「直前の取り込みを取り消す」で元に戻せます。</li>
+<li>このツールの「テキスト出力」の内容は、そのまま貼り戻せます。たとえば、別の端末へ戦績を移すときや、直す前に控えを取るときに便利です。</li>
+</ul>
+<p class="muted">注意：テキスト出力の備考にカッコが付く形（例：「サンプル（15pt）」）は、取り込み時に、最後のカッコの中を備考として読み取ります。名前の最後に「（NPC）」のようなカッコが付く名前は、備考として扱われます。そのような名前は、「記録入力」から入れてください。</p>
+</details>
+
+<details><summary>ダイスツールの結果を取り込む（任意）</summary>
+<p>別の「掲示板投稿テンプレート作成ツール」で作った結果のテキストを、「記録入力」タブの「任意：ダイスツールの結果を取り込む」に貼り付けて、「読み取る」を押します。着順は、そのツールの結果をそのまま使います。内容を確認して、「この結果を着順表に入れる」を押し、開催時期と種類を入れて保存します。ダイスツールを使わない人は、手入力で記録できます。</p>
+</details>
+
+<details><summary>マネージャーとの連携（任意）</summary>
+<p>「オリウマレースマネージャー」の「プロジェクト全体をJSONファイルに保存」で書き出したファイルを、「設定・保存」タブの「マネージャーのデータを取り込む」で読み込むと、次のことができます。</p>
+<ul>
+<li>開催時期・レース名・キャラクター名が、入力の候補に出ます。</li>
+<li>「一括設定」タブの「マネージャーのキャラクターを登録者に追加」で、キャラクターを登録者にまとめて入れられます。</li>
+<li>「記録入力」の「出走予定から名前を入れる」で、そのレースの出走者が、着順表に入ります（着順は、あとで直してください）。</li>
+</ul>
+<p>マネージャー側のデータは、変わりません。</p>
+</details>
+
+<details><summary>データの保存・復元・移行</summary>
+<ul>
+<li>データは、<b>お使いの端末のブラウザの中だけ</b>に保存されます。ほかの人や、ほかの端末には、見えません。</li>
+<li>ブラウザのデータを消したり、端末が壊れたりすると、消えることがあります。<b>定期的に「設定・保存」タブの「JSONで保存」</b>で、ファイルに書き出してください。</li>
+<li>別の端末に移すときは、JSONで保存したファイルを、移し先で「JSONから復元」します。</li>
+<li>「全データを消す」は、元に戻せません。押す前に、JSONで保存してください。</li>
+</ul>
+</details>
+
+<details><summary>画面の明るさ</summary>
+<p>画面の上のほうにある3つの記号のボタンで、明るさを切り替えられます。☀はライト（明るい画面）、☾はダーク（暗い画面）、◐は端末の設定に合わせる、です。選んだものは覚えています。</p>
+</details>
+
+<details><summary>困ったとき</summary>
+<ul>
+<li><b>記録が消えた:</b> 別のブラウザや、別の端末、シークレットウィンドウで開くと、保存した記録は見えません。以前使っていたブラウザで開き直してください。</li>
+<li><b>名前の候補が出ない:</b> 登録者や、過去の記録に出てきた名前が、候補になります。「一括設定」タブで登録してください。</li>
+<li><b>一括取り込みが「エラー」になる:</b> 確認の画面に、何行目が読み取れないか出ます。「■レース名」の前に着順が書かれていないか、開催時期の行（【…】）があるかを確認してください。</li>
+<li><b>コピーできない:</b> ブラウザによっては、自動のコピーが使えません。出力のテキストの枠を選んで、手でコピーしてください。</li>
+</ul>
+</details>
+</section>
+
+
+</main>
+
+<script>
+const KEY='oriuma_results_v1';
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+
+// データ構造
+// db.periods : 開催時期名の並び順
+// db.records : [{id,period,race,results:[{rank,name,note}]}]
+// db.mgr     : マネージャーから取り込んだ候補 {turns,races,names,entries:[{turn,race,name}]}
+function emptyDb(){return {version:1,periods:[],records:[],mgr:null,members:[]}}
+function uniqStrings(a){return [...new Set((Array.isArray(a)?a:[]).map(x=>String(x??'').trim()).filter(Boolean))]}
+const TYPES=['対象レース','対象外レース','海外レース'];
+let db=load();
+let editingId=null;
+let rowsData=[{rank:'1',name:'',note:''}];
+
+function load(){
+  try{
+    const raw=localStorage.getItem(KEY);
+    if(!raw)return emptyDb();
+    return normalize(JSON.parse(raw));
+  }catch(e){console.error(e);return emptyDb();}
+}
+function normalize(o){
+  const d=emptyDb();
+  if(!o||typeof o!=='object')throw new Error('データの形式が正しくありません');
+  if(!Array.isArray(o.records))throw new Error('records（記録）が見つかりません');
+  d.records=o.records.map(r=>({
+    id:String(r.id||uid()),
+    period:String(r.period??'').trim(),
+    race:String(r.race??'').trim(),
+    // 種類：記録ごとに持つ（古いデータは、以前の「時期ごとの種類」があればそれを使い、なければ本編）
+    kind:(r.kind==='pre'||r.kind==='main')?r.kind:((o.periodKinds&&o.periodKinds[String(r.period??'').trim()]==='pre')?'pre':'main'),
+    type:TYPES.includes(r.type)?r.type:'対象レース',
+    results:(Array.isArray(r.results)?r.results:[]).map(x=>({rank:String(x.rank??'').trim(),name:String(x.name??'').trim(),note:String(x.note??'').trim()}))
+  }));
+  d.periods=Array.isArray(o.periods)?o.periods.map(String):[];
+  d.records.forEach(r=>{if(!d.periods.includes(r.period))d.periods.push(r.period)});
+  d.mgr=o.mgr&&typeof o.mgr==='object'?o.mgr:null;
+  d.members=uniqStrings(o.members);
+  return d;
+}
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(db));return true}
+  catch(e){alert('ブラウザに保存できませんでした。JSONで保存してください。\n'+e.message);return false}
+}
+
+// 着順の表示・並び替え
+const typeRank=t=>{const i=TYPES.indexOf(t);return i<0?TYPES.length:i};
+// 同じ開催時期の中を、対象レース→対象外レース→海外レースの順に並べる（同じ区分内は入力した順）
+function recordsOf(g){return db.records.map((r,i)=>({r,i})).filter(o=>o.r.period===g.period&&o.r.kind===g.kind).sort((a,b)=>typeRank(a.r.type)-typeRank(b.r.type)||a.i-b.i).map(o=>o.r)}
+const isNum=r=>/^\d+$/.test(r);
+const rankLabel=r=>isNum(r)?`${Number(r)}着`:r;
+function sortedResults(list){
+  return list.map((x,i)=>({x,i})).sort((a,b)=>{
+    const an=isNum(a.x.rank),bn=isNum(b.x.rank);
+    if(an&&bn)return Number(a.x.rank)-Number(b.x.rank)||a.i-b.i;
+    if(an)return -1; if(bn)return 1;
+    return a.i-b.i;
+  }).map(o=>o.x);
+}
+
+const KIND_LABEL={pre:'プレ・オープニング',main:'本編'};
+// 記録の種類：pre=プレ・オープニングで決まった記録／main=本編。開催時期の名前では区別せず、記録ごとに持ちます。
+// 同じ名前の開催時期が、プレ・オープニングと本編の両方にあっても、別々にまとまります。
+// 並び順：プレ・オープニングが先、そのあとに本編。同じ種類の中は、設定した開催時期の順です。
+function groupsList(){
+  const map=new Map();
+  db.records.forEach(r=>{const k=r.kind+'|'+r.period;if(!map.has(k))map.set(k,{kind:r.kind,period:r.period,key:k})});
+  const idx=g=>{const i=db.periods.indexOf(g.period);return i<0?1e9:i};
+  const all=[...map.values()].sort((a,b)=>idx(a)-idx(b));
+  return [...all.filter(g=>g.kind==='pre'),...all.filter(g=>g.kind!=='pre')];
+}
+
+// ---- 入力フォーム ----
+function drawRows(){
+  $('rows').innerHTML=rowsData.map((r,i)=>`<div class="row">
+<input type="text" data-i="${i}" data-k="rank" value="${esc(r.rank)}" inputmode="numeric" aria-label="着順">
+<input type="text" data-i="${i}" data-k="name" value="${esc(r.name)}" list="nameList" autocomplete="off" aria-label="名前">
+<input type="text" data-i="${i}" data-k="note" value="${esc(r.note)}" aria-label="備考">
+<button type="button" class="small danger" data-del="${i}" aria-label="この行を削除">✕</button></div>`).join('');
+}
+$('rows').addEventListener('input',e=>{
+  const t=e.target;if(t.dataset.i===undefined)return;
+  rowsData[+t.dataset.i][t.dataset.k]=t.value;
+});
+$('rows').addEventListener('click',e=>{
+  const i=e.target.dataset.del;if(i===undefined)return;
+  rowsData.splice(+i,1);if(!rowsData.length)rowsData.push({rank:'',name:'',note:''});drawRows();
+});
+$('addRow').onclick=()=>{
+  const nums=rowsData.map(r=>r.rank).filter(isNum).map(Number);
+  rowsData.push({rank:String(nums.length?Math.max(...nums)+1:rowsData.length+1),name:'',note:''});drawRows();
+  const ins=$('rows').querySelectorAll('input[data-k="name"]');ins[ins.length-1]?.focus();
+};
+function setStatus(id,msg,err){const el=$(id);el.textContent=msg||'';el.className='status'+(err?' err':'')}
+
+$('race').addEventListener('change',()=>{const t=db.mgr?.raceTypes?.[$('race').value.trim()];if(t&&!editingId)$('raceType').value=t});
+$('fillEntries').onclick=()=>{
+  const p=$('period').value.trim(),r=$('race').value.trim();
+  if(!p||!r)return setStatus('recStatus','先に開催時期とレース名を入力してください。',true);
+  const hit=(db.mgr?.entries||[]).filter(e=>e.turn===p&&e.race===r);const names=hit.map(e=>e.name);
+  if(hit.length)$('raceType').value=hit[0].type;
+  if(!names.length)return setStatus('recStatus','マネージャーの出走予定に、この開催時期・レースの組み合わせは見つかりませんでした。',true);
+  const have=new Set(rowsData.map(x=>x.name.trim()).filter(Boolean));
+  const add=names.filter(n=>!have.has(n));
+  rowsData=rowsData.filter(x=>x.name.trim()||x.note.trim());
+  let n=rowsData.map(x=>x.rank).filter(isNum).map(Number);let next=n.length?Math.max(...n)+1:1;
+  add.forEach(name=>rowsData.push({rank:String(next++),name,note:''}));
+  if(!rowsData.length)rowsData.push({rank:'1',name:'',note:''});
+  drawRows();
+  setStatus('recStatus',`${add.length}名を入れました。着順を正しい数字に直してください。`);
+};
+
+$('saveRec').onclick=()=>{
+  const period=$('period').value.trim(),race=$('race').value.trim();
+  if(!period)return setStatus('recStatus','開催時期を入力してください。',true);
+  if(!race)return setStatus('recStatus','レース名を入力してください。',true);
+  const type=$('raceType').value;
+  const results=rowsData.map(r=>({rank:r.rank.trim(),name:r.name.trim(),note:r.note.trim()})).filter(r=>r.name);
+  if(!results.length)return setStatus('recStatus','名前が入った行がありません。',true);
+  if(results.some(r=>!r.rank))return setStatus('recStatus','着順が空の行があります。',true);
+  const kind=$('periodKind').value;
+  const dup=db.records.find(x=>x.period===period&&x.race===race&&x.kind===kind&&x.id!==editingId);
+  if(dup&&!confirm(`「${period}」の「${race}」はすでに記録があります。別の記録として追加しますか？`))return;
+  if(!db.periods.includes(period))db.periods.push(period);
+  if(editingId){
+    const rec=db.records.find(x=>x.id===editingId);
+    Object.assign(rec,{period,race,type,kind,results});
+  }else db.records.push({id:uid(),period,race,type,kind,results});
+  if(!save())return;
+  const msg=editingId?'記録を更新しました。':'記録を保存しました。';
+  resetForm(true);renderAll();setStatus('recStatus',msg);
+};
+function resetForm(keepPeriod){
+  const p=$('period').value;
+  editingId=null;rowsData=[{rank:'1',name:'',note:''}];
+  $('race').value='';$('raceType').value='対象レース';$('period').value=keepPeriod?p:'';if(!keepPeriod)$('periodKind').value='main';
+  $('cancelEdit').style.display='none';$('saveRec').textContent='この記録を保存';
+  $('secForm').classList.remove('editing');
+  drawRows();
+}
+$('cancelEdit').onclick=()=>{resetForm(false);setStatus('recStatus','')};
+
+// ---- 一覧 ----
+function drawList(){
+  const sel=$('listPeriod'),cur=sel.value||'__all',q=$('listQuery').value.trim().toLowerCase();
+  const lk=$('listKind').value;
+  const all=groupsList().filter(g=>lk==='__all'||g.kind===lk);
+  const names=[...new Set(all.map(g=>g.period))];
+  sel.innerHTML='<option value="__all">すべて</option>'+names.map(p=>`<option value="${esc(p)}">${esc(p)}</option>`).join('');
+  sel.value=names.includes(cur)||cur==='__all'?cur:'__all';
+  if(!db.records.length){$('recList').innerHTML='<p class="muted">まだ記録がありません。</p>';$('listCount').textContent='';return}
+  const hit=r=>!q||r.race.toLowerCase().includes(q)||r.results.some(x=>x.name.toLowerCase().includes(q));
+  let total=0,html='';
+  all.filter(g=>sel.value==='__all'||g.period===sel.value).forEach(g=>{
+    const recs=recordsOf(g).filter(hit);if(!recs.length)return;total+=recs.length;
+    html+=`<details class="period-group" open><summary>${esc(g.period)}　<span class="pill">${KIND_LABEL[g.kind]}</span>　<span class="muted">（${recs.length}件）</span></summary>${recs.map(r=>`<div class="rec"><b>${esc(r.race)}</b> <span class="muted">［${esc(r.type)}］</span>
+<ol>${sortedResults(r.results).map(x=>`<li>${esc(rankLabel(x.rank))}　${esc(x.name)}${x.note?`<span class="muted">　（${esc(x.note)}）</span>`:''}</li>`).join('')}</ol>
+<button class="small" data-edit="${esc(r.id)}">編集</button> <button class="small danger" data-rm="${esc(r.id)}">削除</button></div>`).join('')}</details>`;
+  });
+  $('recList').innerHTML=html||'<p class="muted">条件に合う記録はありません。</p>';
+  $('listCount').textContent=`表示 ${total}件／全${db.records.length}件`;
+}
+$('listPeriod').addEventListener('change',drawList);
+$('listKind').addEventListener('change',drawList);
+$('listQuery').addEventListener('input',drawList);
+$('listOpenAll').onclick=()=>document.querySelectorAll('#recList details').forEach(d=>d.open=true);
+$('listCloseAll').onclick=()=>document.querySelectorAll('#recList details').forEach(d=>d.open=false);
+$('recList').addEventListener('click',e=>{
+  const ed=e.target.dataset.edit,rm=e.target.dataset.rm;
+  if(ed){
+    const r=db.records.find(x=>x.id===ed);if(!r)return;
+    editingId=r.id;$('period').value=r.period;$('race').value=r.race;$('raceType').value=r.type;$('periodKind').value=r.kind;
+    rowsData=r.results.map(x=>({...x}));drawRows();
+    $('cancelEdit').style.display='';$('saveRec').textContent='変更を保存';
+    showTab('input');const sec=$('secForm');sec.classList.add('editing');sec.scrollIntoView({behavior:'smooth'});
+    setStatus('recStatus','「'+r.period+'／'+r.race+'」を編集中です。');
+  }
+  if(rm){
+    const r=db.records.find(x=>x.id===rm);if(!r)return;
+    if(!confirm(`「${r.period}／${r.race}」の記録を削除します。よろしいですか？`))return;
+    db.records=db.records.filter(x=>x.id!==rm);
+    if(editingId===rm)resetForm(false);
+    save();renderAll();
+  }
+});
+
+// ---- テキスト出力 ----
+function buildText(){
+  const sel=$('outPeriod').value,withNote=$('outNote').checked,withPeriod=$('outSortPeriod').checked,withType=$('outTypeHead').checked,withKind=$('outKindHead').checked,ok=$('outKind').value,title=$('outTitle').value.trim();
+  const gs=groupsList().filter(g=>(sel==='__all'||g.period===sel)&&(ok==='__all'||g.kind===ok));
+  const out=[];
+  if(title)out.push(title,'');
+  let lastKind=null;
+  gs.forEach(g=>{
+    if(withKind&&g.kind!==lastKind){if(lastKind!==null&&out[out.length-1]!=='')out.push('');out.push(`◆${KIND_LABEL[g.kind]}`);out.push('');lastKind=g.kind}
+    if(withPeriod)out.push(`【${g.period}】`);
+    let lastType=null;
+    recordsOf(g).forEach(r=>{
+      if(withType&&r.type!==lastType){out.push(`▼${r.type}`);lastType=r.type}
+      out.push(`■${r.race}`);
+      sortedResults(r.results).forEach(x=>out.push(`${rankLabel(x.rank)}　${x.name}${withNote&&x.note?`（${x.note}）`:''}`));
+      out.push('');
+    });
+  });
+  while(out.length&&out[out.length-1]==='')out.pop();
+  return out.join('\n');
+}
+function drawOutput(){
+  const cur=$('outPeriod').value||'__all',ok=$('outKind').value;
+  const names=[...new Set(groupsList().filter(g=>ok==='__all'||g.kind===ok).map(g=>g.period))];
+  $('outPeriod').innerHTML='<option value="__all">すべて</option>'+names.map(p=>`<option value="${esc(p)}">${esc(p)}</option>`).join('');
+  $('outPeriod').value=names.includes(cur)||cur==='__all'?cur:'__all';
+  $('outText').value=buildText();
+}
+['outPeriod','outTitle','outNote','outSortPeriod','outTypeHead','outKindHead'].forEach(id=>$(id).addEventListener('input',()=>{$('outText').value=buildText()}));
+$('outKind').addEventListener('change',drawOutput);
+$('copyText').onclick=async()=>{
+  const t=$('outText').value;if(!t)return setStatus('outStatus','出力するテキストがありません。',true);
+  try{await navigator.clipboard.writeText(t);setStatus('outStatus','コピーしました。')}
+  catch{$('outText').select();document.execCommand('copy');setStatus('outStatus','コピーしました（うまく貼り付けられない場合は、枠内を選んで手動でコピーしてください）。')}
+};
+function download(name,text,type){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+const stamp=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return `${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}`};
+$('dlText').onclick=()=>{
+  const t=$('outText').value;if(!t)return setStatus('outStatus','出力するテキストがありません。',true);
+  download(`oriuma-results-${stamp()}.txt`,t,'text/plain;charset=utf-8');setStatus('outStatus','ダウンロードを開始しました。');
+};
+
+// ---- 開催時期の管理 ----
+function drawPeriodManage(){
+  const gs=groupsList();
+  if(!gs.length){$('periodManage').innerHTML='<p class="muted">記録を保存すると、ここに開催時期が並びます。</p>';return}
+  $('periodManage').innerHTML=gs.map((g,i)=>{
+    const canUp=i>0&&gs[i-1].kind===g.kind,canDown=i<gs.length-1&&gs[i+1].kind===g.kind;
+    return `<div style="display:flex;gap:6px;align-items:center;margin:4px 0;flex-wrap:wrap"><span style="min-width:140px">${esc(g.period)}</span>
+<select data-kind="${i}" style="width:auto" aria-label="記録の種類"><option value="main" ${g.kind==='main'?'selected':''}>本編</option><option value="pre" ${g.kind==='pre'?'selected':''}>プレ・オープニング</option></select>
+<button class="small" data-up="${i}" ${canUp?'':'disabled'}>↑</button><button class="small" data-down="${i}" ${canDown?'':'disabled'}>↓</button><button class="small" data-ren="${i}">名前を変える</button></div>`}).join('');
+}
+$('periodManage').addEventListener('change',e=>{
+  const i=e.target.dataset.kind;if(i===undefined)return;
+  const g=groupsList()[+i];
+  db.records.forEach(r=>{if(r.period===g.period&&r.kind===g.kind)r.kind=e.target.value});
+  save();renderAll();
+});
+$('periodManage').addEventListener('click',e=>{
+  const gs=groupsList(),d=e.target.dataset;
+  const move=(i,j)=>{
+    const a=gs[i].period,b=gs[j].period;if(a===b)return;
+    const ia=db.periods.indexOf(a),ib=db.periods.indexOf(b);if(ia<0||ib<0)return;
+    db.periods[ia]=b;db.periods[ib]=a;save();renderAll();
+  };
+  if(d.up!==undefined)move(+d.up,+d.up-1);
+  if(d.down!==undefined)move(+d.down,+d.down+1);
+  if(d.ren!==undefined){
+    const g=gs[+d.ren];const nw=(prompt('新しい開催時期名を入力してください',g.period)||'').trim();
+    if(!nw||nw===g.period)return;
+    if(gs.some(x=>x.kind===g.kind&&x.period===nw)&&!confirm(`「${nw}」（${KIND_LABEL[g.kind]}）はすでにあります。2つを1つにまとめますか？`))return;
+    db.records.forEach(r=>{if(r.period===g.period&&r.kind===g.kind)r.period=nw});
+    if(!db.periods.includes(nw)){const idx=db.periods.indexOf(g.period);db.periods.splice(idx<0?db.periods.length:idx+1,0,nw)}
+    if(!db.records.some(r=>r.period===g.period))db.periods=db.periods.filter(x=>x!==g.period);
+    save();renderAll();
+  }
+});
+
+// ---- 候補（datalist） ----
+function drawLists(){
+  const uniq=a=>[...new Set(a.filter(Boolean))];
+  const periods=uniq([...(db.mgr?.turns||[]),...db.periods]);
+  const races=uniq([...(db.mgr?.races||[]),...db.records.map(r=>r.race)]);
+  const names=uniq([...db.members,...(db.mgr?.names||[]),...db.records.flatMap(r=>r.results.map(x=>x.name))]);
+  $('periodList').innerHTML=periods.map(x=>`<option value="${esc(x)}">`).join('');
+  $('raceList').innerHTML=races.map(x=>`<option value="${esc(x)}">`).join('');
+  $('nameList').innerHTML=names.map(x=>`<option value="${esc(x)}">`).join('');
+  $('fillEntries').disabled=!(db.mgr&&db.mgr.entries&&db.mgr.entries.length);
+  $('fillEntries').title=$('fillEntries').disabled?'「設定・保存」タブでマネージャーのデータを取り込むと使えます':'';
+}
+
+// ---- マネージャーJSON取り込み ----
+$('importMgr').onchange=async ev=>{
+  const f=ev.target.files[0];if(!f)return;
+  try{
+    if(f.size>50*1024*1024)throw new Error('ファイルが大きすぎます');
+    const j=JSON.parse(await f.text());
+    if(!j.campaign||!Array.isArray(j.characters))throw new Error('マネージャーのバックアップJSONではないようです');
+    const c=j.campaign,n=Number(c.turnCount)||0;
+    const turns=Array.from({length:n},(_,i)=>(c.turnNames&&c.turnNames[i])||`第${i+1}ターン`);
+    const chars=j.characters.filter(x=>!x.npc);
+    const nameOf=id=>j.characters.find(x=>x.id===id)?.name||'';
+    const entries=(Array.isArray(j.entries)?j.entries:[]).filter(e=>!e.cancelled&&TYPES.includes(e.type)&&turns[e.turn-1]).map(e=>({turn:turns[e.turn-1],race:String(e.race||''),type:e.type,name:nameOf(e.charId)})).filter(e=>e.name&&e.race);
+    db.mgr={
+      turns,
+      races:[...new Set([...(Array.isArray(c.targetRaces)?c.targetRaces.map(t=>t.name):[]),...(j.entries||[]).map(e=>e.race)].filter(Boolean))],
+      names:chars.map(x=>x.name).filter(Boolean),
+      raceTypes:Object.fromEntries([...(j.entries||[]).filter(e=>TYPES.includes(e.type)&&e.race).map(e=>[String(e.race),e.type]),...(Array.isArray(c.targetRaces)?c.targetRaces.map(t=>[String(t.name),'対象レース']):[])]),
+      entries
+    };
+    turns.forEach(t=>{if(!db.periods.includes(t)&&false)db.periods.push(t)});
+    // 並び順の基準：取り込んだターン順を、未登録の時期の順序づけに使う
+    const rank=t=>{const i=turns.indexOf(t);return i<0?1e9:i};
+    const known=db.periods.filter(p=>turns.includes(p)).sort((a,b)=>rank(a)-rank(b));
+    const others=db.periods.filter(p=>!turns.includes(p));
+    db.periods=[...known,...others];
+    save();renderAll();
+    setStatus('mgrStatus',`取り込みました：開催時期 ${turns.length}件／キャラクター ${chars.length}名／対象レースの出走予定 ${entries.length}件。入力欄の候補に出ます。`);
+  }catch(e){console.error(e);setStatus('mgrStatus','取り込めませんでした：'+(e.message||'ファイルを確認してください'),true)}
+  finally{ev.target.value=''}
+};
+
+// ---- このツールのバックアップ ----
+$('exportJson').onclick=()=>{
+  download(`oriuma-results-backup-${stamp()}.json`,JSON.stringify(db,null,2),'application/json');
+  setStatus('backupStatus','ダウンロードを開始しました。保存先にファイルがあることを確認してください。');
+};
+$('importJson').onchange=async ev=>{
+  const f=ev.target.files[0];if(!f)return;
+  try{
+    const nd=normalize(JSON.parse(await f.text()));
+    if(!confirm(`いまのデータを、このファイルの内容（記録 ${nd.records.length}件）で置き換えます。よろしいですか？`))return;
+    db=nd;if(!save())return;resetForm(false);renderAll();
+    setStatus('backupStatus','復元しました。');
+  }catch(e){setStatus('backupStatus','復元できませんでした：'+(e.message||'ファイルを確認してください'),true)}
+  finally{ev.target.value=''}
+};
+$('resetAll').onclick=()=>{
+  if(!confirm('このツールの記録をすべて消します。元に戻せません。先に「JSONで保存」をおすすめします。続けますか？'))return;
+  db=emptyDb();save();resetForm(false);renderAll();setStatus('backupStatus','全データを消しました。');
+};
+
+
+// ---- 画面の明るさの切り替え ----
+const THEMEKEY='oriuma_results_theme';
+let themeChoice='auto';try{themeChoice=localStorage.getItem(THEMEKEY)||'auto'}catch{}
+if(!['light','dark','auto'].includes(themeChoice))themeChoice='auto';
+const darkQuery=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
+function applyTheme(){
+  const dark=themeChoice==='dark'||(themeChoice==='auto'&&darkQuery&&darkQuery.matches);
+  document.documentElement.setAttribute('data-theme',dark?'dark':'light');
+  document.documentElement.style.colorScheme=dark?'dark':'light';
+  document.querySelectorAll('[data-theme-choice]').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.themeChoice===themeChoice)));
+}
+document.querySelectorAll('[data-theme-choice]').forEach(b=>b.addEventListener('click',()=>{themeChoice=b.dataset.themeChoice;try{localStorage.setItem(THEMEKEY,themeChoice)}catch{}applyTheme()}));
+if(darkQuery){const onChange=()=>{if(themeChoice==='auto')applyTheme()};darkQuery.addEventListener?darkQuery.addEventListener('change',onChange):darkQuery.addListener(onChange)}
+applyTheme();
+const TABKEY='oriuma_results_tab';
+function showTab(name){
+  if(!['input','list','output','bulk','manage','guide'].includes(name))name='input';
+  document.querySelectorAll('section[data-tab]').forEach(sec=>{sec.hidden=sec.dataset.tab!==name});
+  document.querySelectorAll('[data-tabbtn]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tabbtn===name)));
+  try{localStorage.setItem(TABKEY,name)}catch{}
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('[data-tabbtn]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tabbtn)));
+
+// ---- ダイスツール（掲示板投稿テンプレート作成ツール）の結果テキストの取り込み ----
+// 対応する形式：標準／コンパクト／詳細／マークダウン／枠付き。順位は「〇着」「〇位」、同着は「タイ」「T」。
+let aggLast=null;
+function parseAggregator(text){
+  const races=[];let cur=null;
+  const start=name=>{cur={race:name,rows:[]};races.push(cur)};
+  const rankRe=/^[\s┃│|　🥇🥈🥉]*(\d+)\s*(?:位|着)(タイ|T)?\s*[:：]?\s*(.*)$/u;
+  const detRe=/^【\s*(\d+)\s*(?:位|着)(タイ|T)?\s*】\s*(.*)$/u;
+  const headRe=/【([^】]+)】\s*(?:最終結果|途中経過[（(][^）)]*[）)]|結果)\s*$/u;
+  const headBr=/^[\s┃│]*🏆\s*(.*?)\s*(?:最終結果|途中経過[（(][^）)]*[）)]|結果)\s*$/u;
+  const tieRe=/(?:同着判定\s*)?1D5\s*[:：]\s*(\d+)|同着\s*[:：]\s*(\d+)/i;
+  const lines=text.split(/\r?\n/);
+  let pend=null;
+  const ensure=()=>{if(!cur)start('')};
+  const push=(rank,tie,name,pts,rest)=>{ensure();const m=rest.match(tieRe);cur.rows.push({rank:Number(rank),tie:!!tie,name:name.trim(),pts:pts===null?null:Number(pts),tieRoll:m?Number(m[1]||m[2]):null})};
+  for(let raw of lines){
+    const line=raw.trim();if(!line)continue;
+    let m;
+    // 詳細形式の「総合計」行（直前の【1着】行の続き）
+    if(pend&&(m=line.match(/総合計\s*[:：]\s*(-?\d+)\s*pt/))){pend.pts=Number(m[1]);continue}
+    if((m=line.match(headRe))){let name=m[1];const hb=line.match(/🏆\s*(.*)$/u);start(name.trim());pend=null;continue}
+    if((m=line.match(headBr))&&line.includes('🏆')){let name=m[1].trim();if(name==='ダイスレース')name='';start(name);pend=null;continue}
+    if((m=line.match(/^\*\*(.+)\*\*$/))){start(m[1].trim());pend=null;continue}
+    // マークダウンの表の行
+    if(line.startsWith('|')){
+      const cells=line.replace(/^\|/,'').replace(/\|$/,'').split('|').map(x=>x.trim());
+      const rm=(cells[0]||'').match(/^(\d+)\s*(?:位|着)(タイ|T)?$/u);
+      if(rm){
+        const nameCell=(cells[1]||'').replace(/<small>.*?<\/small>/g,' ').replace(/\*\*/g,'').trim();
+        const total=cells[cells.length-1].replace(/\*\*/g,'').match(/-?\d+/);
+        const tr=(cells[1]||'').match(tieRe);
+        ensure();cur.rows.push({rank:Number(rm[1]),tie:!!rm[2],name:nameCell,pts:total?Number(total[0]):null,tieRoll:tr?Number(tr[1]||tr[2]):null});
+      }
+      continue;
+    }
+    if((m=line.match(detRe))){
+      const rest=m[3];const name=rest.replace(/[（(]同着判定[^）)]*[）)]\s*$/,'').trim();
+      push(m[1],m[2],name,null,rest);pend=cur.rows[cur.rows.length-1];continue;
+    }
+    if((m=line.match(rankRe))){
+      const rest=m[3];let name=rest,pts=null,mm;
+      if((mm=rest.match(/^(.*?)\s+-\s+総合\s*(-?\d+)\s*pt/)))[name,pts]=[mm[1],mm[2]];
+      else if((mm=rest.match(/^(.*?)\s+[:：]\s*(-?\d+)\s*pt/)))[name,pts]=[mm[1],mm[2]];
+      else if((mm=rest.match(/^(.*?)\s+(-?\d+)\s*pt\b/)))[name,pts]=[mm[1],mm[2]];
+      if(!name.trim())continue;
+      push(m[1],m[2],name,pts,rest);pend=null;continue;
+    }
+  }
+  return races.filter(r=>r.rows.length);
+}
+function aggRender(){
+  const idx=Number($('aggRace').value||0),r=aggLast[idx];
+  const esc2=esc;
+  $('aggResult').innerHTML='<table class="agg-table"><tr><th>着順</th><th>名前</th><th>合計pt</th><th>同着判定</th></tr>'+
+    r.rows.map(x=>`<tr><td>${x.rank}着${x.tie?'（同着）':''}</td><td>${esc2(x.name)}</td><td>${x.pts===null?'—':x.pts}</td><td>${x.tieRoll===null?'—':'1D5: '+x.tieRoll}</td></tr>`).join('')+'</table>';
+}
+$('aggRun').onclick=()=>{
+  const text=$('aggInput').value;
+  if(!text.trim()){aggLast=null;$('aggApply').disabled=true;return setStatus('aggStatus','結果のテキストを貼り付けてください。',true)}
+  const races=parseAggregator(text);
+  if(!races.length){aggLast=null;$('aggApply').disabled=true;$('aggResult').innerHTML='';$('aggRaceBox').style.display='none';return setStatus('aggStatus','着順の行が見つかりませんでした。「1着: 名前 - 総合 15pt …」のような形のテキストを、そのまま貼り付けてください。',true)}
+  aggLast=races;
+  $('aggRace').innerHTML=races.map((r,i)=>`<option value="${i}">${esc(r.race||'（レース名なし）')}（${r.rows.length}名）</option>`).join('');
+  $('aggRaceBox').style.display=races.length>1?'':'none';
+  aggRender();$('aggApply').disabled=false;
+  setStatus('aggStatus',races.length>1?`${races.length}件のレースが見つかりました。取り込むレースを選んでください。`:'読み取りました。内容を確認して「この結果を着順表に入れる」を押してください。');
+};
+$('aggRace').addEventListener('change',aggRender);
+$('aggApply').onclick=()=>{
+  if(!aggLast)return;
+  const r=aggLast[Number($('aggRace').value||0)];
+  if(rowsData.some(x=>x.name.trim())&&!confirm('いま着順表に入っている内容を、この結果で置き換えます。よろしいですか？'))return;
+  const withNote=$('aggNote').checked;
+  rowsData=r.rows.map(x=>({rank:String(x.rank),name:x.name,note:withNote?[x.pts===null?'':`${x.pts}pt`,x.tieRoll===null?'':`同着判定1D5:${x.tieRoll}`].filter(Boolean).join('／'):''}));
+  drawRows();
+  let msg='着順表に入れました。';
+  if(r.race){if(!$('race').value.trim()){$('race').value=r.race;msg+=`レース名「${r.race}」も入れました。`}else if($('race').value.trim()!==r.race)msg+=`（読み取ったレース名は「${r.race}」ですが、入力済みのレース名はそのままです。）`}
+  msg+='開催時期・種類を確認して、「この記録を保存」を押してください。';
+  setStatus('aggStatus',msg);
+  $('period').scrollIntoView({behavior:'smooth',block:'center'});
+};
+
+// ---- 登録者 ----
+function memberCountOf(n){return db.records.reduce((c,r)=>c+r.results.filter(x=>x.name===n).length,0)}
+function drawMembers(){
+  const un=[...new Set(db.records.flatMap(r=>r.results.map(x=>x.name)))].filter(n=>!db.members.includes(n));
+  $('memberCount').textContent=`（${db.members.length}名）`;
+  $('memberList').innerHTML=db.members.length?db.members.map((n,i)=>`<div class="member-row"><span class="member-name">${esc(n)}</span><span class="muted">戦績 ${memberCountOf(n)}件</span><button class="small" data-mren="${i}">名前を変える</button><button class="small danger" data-mdel="${i}">削除</button></div>`).join(''):'<p class="muted">登録者はまだいません。</p>';
+  $('memberUnreg').innerHTML=un.length?`<p class="muted">戦績にはあるが、登録者にいない名前：${un.map(esc).join('、')}</p><div class="actions" style="margin:4px 0 10px"><button class="small" id="memberAddUnreg" type="button">これらを登録者に追加</button></div>`:'';
+  const hasMgr=!!(db.mgr&&Array.isArray(db.mgr.names)&&db.mgr.names.length);
+  $('memberFromMgr').disabled=!hasMgr;
+  $('memberFromMgr').title=hasMgr?'':'「設定・保存」タブでマネージャーのデータを取り込むと使えます';
+}
+function addMembers(names){
+  const added=[],skipped=[];
+  uniqStrings(names).forEach(n=>{if(db.members.includes(n))skipped.push(n);else{db.members.push(n);added.push(n)}});
+  return {added,skipped};
+}
+$('memberAdd').onclick=()=>{
+  const names=$('memberInput').value.split(/[\n,、，;；\t]+/);
+  if(!uniqStrings(names).length)return setStatus('memberStatus','名前を入力してください。',true);
+  const r=addMembers(names);if(!save())return;
+  $('memberInput').value='';renderAll();
+  setStatus('memberStatus',`${r.added.length}名を登録しました。`+(r.skipped.length?`（すでに登録済みの${r.skipped.length}名は、そのままです。）`:''));
+};
+$('memberFromMgr').onclick=()=>{
+  const r=addMembers(db.mgr?.names||[]);if(!save())return;renderAll();
+  setStatus('memberStatus',`マネージャーのキャラクターから、${r.added.length}名を登録しました。`+(r.skipped.length?`（すでに登録済みの${r.skipped.length}名は、そのままです。）`:''));
+};
+$('memberUnreg').addEventListener('click',e=>{
+  if(e.target.id!=='memberAddUnreg')return;
+  const un=[...new Set(db.records.flatMap(r=>r.results.map(x=>x.name)))].filter(n=>!db.members.includes(n));
+  const r=addMembers(un);if(!save())return;renderAll();setStatus('memberStatus',`${r.added.length}名を登録者に追加しました。`);
+});
+$('memberList').addEventListener('click',e=>{
+  const d=e.target.dataset;
+  if(d.mdel!==undefined){
+    const n=db.members[+d.mdel];if(n===undefined)return;
+    if(!confirm(`「${n}」を登録者から外します。戦績の記録は、そのまま残ります。よろしいですか？`))return;
+    db.members.splice(+d.mdel,1);save();renderAll();
+  }
+  if(d.mren!==undefined){
+    const old=db.members[+d.mren];if(old===undefined)return;
+    const nw=(prompt('新しい名前を入力してください（戦績の記録の中の名前も、まとめて直ります）',old)||'').trim();
+    if(!nw||nw===old)return;
+    const exists=db.members.includes(nw);
+    if(exists&&!confirm(`「${nw}」はすでに登録されています。「${old}」を「${nw}」にまとめますか？`))return;
+    db.records.forEach(r=>r.results.forEach(x=>{if(x.name===old)x.name=nw}));
+    if(exists)db.members.splice(+d.mren,1);else db.members[+d.mren]=nw;
+    save();renderAll();setStatus('memberStatus',`「${old}」を「${nw}」に変えました。`);
+  }
+});
+
+// ---- 戦績の一括取り込み ----
+let bulkParsed=null,bulkBackup=null;
+const BULK_SAMPLE=`◆プレ・オープニング
+【ジュニア6月後半】
+■アルテミスS
+1着　サンコウニシテネ（逃げ切り）
+2着　タイコウスルヨ
+3着　マケルキシナイ
+
+◆本編
+【第1ターン】
+▼対象レース
+■皐月賞
+1着　タイコウスルヨ
+2着　サンコウニシテネ
+競走中止　マケルキシナイ`;
+function parseBulkResults(text,def){
+  const recs=[],errors=[],warns=[];
+  let period=(def.period||'').trim(),kind=def.kind,type=def.type,cur=null;
+  const toRank=t=>{t=t.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));const m=t.match(/^(\d+)\s*(?:着|位)?$/);return m?String(Number(m[1])):t};
+  text.replace(/\r/g,'').split('\n').forEach((raw,i)=>{
+    const line=raw.trim(),no=i+1;if(!line)return;
+    let m;
+    if(line.startsWith('◆')){
+      const t=line.slice(1).trim();
+      if(/プレ/.test(t))kind='pre';else if(/本編/.test(t))kind='main';
+      else warns.push(`${no}行目：「${line}」の種類が読み取れません（「◆プレ・オープニング」「◆本編」の形で書いてください）。`);
+      cur=null;return;
+    }
+    if((m=line.match(/^【(.+)】$/))){period=m[1].trim();cur=null;return}
+    if(line.startsWith('▼')){
+      const t=line.slice(1).trim();
+      if(TYPES.includes(t))type=t;else warns.push(`${no}行目：「${line}」の区分が読み取れません（対象レース／対象外レース／海外レース）。`);
+      cur=null;return;
+    }
+    if(line.startsWith('■')){
+      const race=line.slice(1).trim();
+      if(!race){errors.push(`${no}行目：レース名が空です。`);cur=null;return}
+      if(!period){errors.push(`${no}行目：「${race}」の開催時期が分かりません（前の行に【開催時期】を書くか、「開催時期の指定がないとき」を入れてください）。`);cur=null;return}
+      cur={period,race,type,kind,results:[],line:no};recs.push(cur);return;
+    }
+    if(!cur){errors.push(`${no}行目：「${line}」の前に、レース名（■）がありません。`);return}
+    const mm=line.match(/^([^\s　]+)[\s　]+(.+)$/);
+    if(!mm){errors.push(`${no}行目：「${line}」は「着順　名前」の形ではありません。`);return}
+    const rank=toRank(mm[1]);let rest=mm[2].trim(),note='';
+    if(/[）)]$/.test(rest)){
+      let depth=0,open=-1;
+      for(let k=rest.length-1;k>=0;k--){const c=rest[k];if(c==='）'||c===')')depth++;else if(c==='（'||c==='('){depth--;if(depth===0){open=k;break}}}
+      if(open>0){note=rest.slice(open+1,rest.length-1).trim();rest=rest.slice(0,open).trim()}
+    }
+    if(!rest){errors.push(`${no}行目：名前が読み取れません。`);return}
+    cur.results.push({rank,name:rest,note});
+  });
+  const empty=recs.filter(r=>!r.results.length);
+  empty.forEach(r=>warns.push(`${r.line}行目：「${r.period}／${r.race}」に着順の行がありません（取り込みません）。`));
+  return {recs:recs.filter(r=>r.results.length),errors,warns};
+}
+const bulkKey=r=>`${r.kind}|${r.period}|${r.race}`;
+$('bulkSample').onclick=()=>{
+  if($('bulkText').value.trim()&&!confirm('いま入力欄にあるテキストを、見本で置き換えます。よろしいですか？'))return;
+  $('bulkText').value=BULK_SAMPLE;bulkParsed=null;$('bulkImport').disabled=true;$('bulkResult').innerHTML='';setStatus('bulkStatus','見本を入れました。「内容を確認する」を押してみてください。');
+};
+$('bulkPreview').onclick=()=>{
+  const text=$('bulkText').value;
+  bulkParsed=null;$('bulkImport').disabled=true;
+  if(!text.trim()){$('bulkResult').innerHTML='';return setStatus('bulkStatus','戦績のテキストを入力してください。',true)}
+  const r=parseBulkResults(text,{period:$('bulkPeriod').value,kind:$('bulkKind').value,type:$('bulkType').value});
+  const exist=new Set(db.records.map(bulkKey));
+  const dupN=r.recs.filter(x=>exist.has(bulkKey(x))).length;
+  const seen=new Map();r.recs.forEach(x=>seen.set(bulkKey(x),(seen.get(bulkKey(x))||0)+1));
+  const inTextDup=[...seen.values()].filter(c=>c>1).length;
+  const names=new Set(r.recs.flatMap(x=>x.results.map(y=>y.name)));
+  const unreg=[...names].filter(n=>!db.members.includes(n));
+  let html='';
+  if(r.errors.length)html+=`<p class="status err"><b>読み取れない行があります（${r.errors.length}件）。直してから、もう一度確認してください。</b></p><ul class="msglist status err">${r.errors.slice(0,30).map(e=>`<li>${esc(e)}</li>`).join('')}${r.errors.length>30?`<li>ほか${r.errors.length-30}件</li>`:''}</ul>`;
+  if(r.warns.length)html+=`<ul class="msglist warn">${r.warns.slice(0,30).map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`;
+  if(r.recs.length){
+    const total=r.recs.reduce((c,x)=>c+x.results.length,0);
+    html+=`<p><b>取り込む内容：レース ${r.recs.length}件／着順 ${total}行／名前 ${names.size}名</b></p>`;
+    const mode=$('bulkDup').value;
+    if(dupN)html+=`<p class="warn">すでにある記録と同じもの：${dupN}件（${mode==='skip'?'取り込みません':mode==='replace'?'置き換えます':'別の記録として追加します'}）</p>`;
+    if(inTextDup)html+=`<p class="warn">貼り付けたテキストの中に、同じ記録が重なっているもの：${inTextDup}件</p>`;
+    if($('bulkAddMembers').checked&&unreg.length)html+=`<p class="muted">登録者に追加される名前：${unreg.map(esc).join('、')}</p>`;
+    html+=`<div style="max-height:260px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:4px 8px;margin-top:6px">`+r.recs.slice(0,200).map(x=>`<div class="member-row"><span class="pill">${KIND_LABEL[x.kind]}</span><span>${esc(x.period)}</span><b>${esc(x.race)}</b><span class="muted">［${esc(x.type)}］${x.results.length}名${exist.has(bulkKey(x))?'　<span class="warn">（すでにあります）</span>':''}</span></div>`).join('')+(r.recs.length>200?`<p class="muted">ほか${r.recs.length-200}件</p>`:'')+`</div>`;
+  }else if(!r.errors.length)html+='<p class="muted">取り込めるレースが見つかりませんでした。</p>';
+  $('bulkResult').innerHTML=html;
+  if(r.errors.length)return setStatus('bulkStatus','エラーを直してから、もう一度「内容を確認する」を押してください。',true);
+  if(!r.recs.length)return setStatus('bulkStatus','取り込めるレースがありません。書式を確認してください（「■レース名」の行が必要です）。',true);
+  bulkParsed=r;$('bulkImport').disabled=false;
+  setStatus('bulkStatus','内容を確認して、よければ「この内容で取り込む」を押してください。');
+};
+['bulkPeriod','bulkKind','bulkType','bulkDup','bulkAddMembers','bulkText'].forEach(id=>$(id).addEventListener('input',()=>{bulkParsed=null;$('bulkImport').disabled=true}));
+$('bulkImport').onclick=()=>{
+  if(!bulkParsed)return;
+  const mode=$('bulkDup').value,recs=bulkParsed.recs;
+  if(!confirm(`レース ${recs.length}件を取り込みます。よろしいですか？\n（取り込んだ直後なら、「直前の取り込みを取り消す」で戻せます）`))return;
+  bulkBackup=JSON.stringify(db);
+  let added=0,replaced=0,skipped=0;
+  recs.forEach(r=>{
+    const ex=db.records.find(x=>bulkKey(x)===bulkKey(r));
+    if(ex&&mode==='skip'){skipped++;return}
+    if(ex&&mode==='replace'){ex.type=r.type;ex.results=r.results.map(x=>({...x}));replaced++;return}
+    db.records.push({id:uid(),period:r.period,race:r.race,type:r.type,kind:r.kind,results:r.results.map(x=>({...x}))});
+    if(!db.periods.includes(r.period))db.periods.push(r.period);
+    added++;
+  });
+  let addedMembers=0;
+  if($('bulkAddMembers').checked)addedMembers=addMembers(recs.flatMap(r=>r.results.map(x=>x.name))).added.length;
+  if(!save()){db=normalize(JSON.parse(bulkBackup));bulkBackup=null;renderAll();return}
+  bulkParsed=null;$('bulkImport').disabled=true;$('bulkUndo').style.display='';
+  renderAll();
+  setStatus('bulkStatus',`取り込みました：追加 ${added}件`+(replaced?`／置き換え ${replaced}件`:'')+(skipped?`／取り込まなかった ${skipped}件`:'')+(addedMembers?`／登録者に追加 ${addedMembers}名`:'')+'。「記録一覧」で確認できます。');
+};
+$('bulkUndo').onclick=()=>{
+  if(!bulkBackup)return;
+  if(!confirm('直前の一括取り込みを取り消して、取り込む前の状態に戻します。よろしいですか？'))return;
+  db=normalize(JSON.parse(bulkBackup));bulkBackup=null;save();
+  $('bulkUndo').style.display='none';$('bulkResult').innerHTML='';renderAll();
+  setStatus('bulkStatus','取り込む前の状態に戻しました。');
+};
+
+function renderAll(){drawLists();drawList();drawOutput();drawPeriodManage();drawMembers()}
+drawRows();renderAll();
+let startTab='input';try{startTab=localStorage.getItem(TABKEY)||'input'}catch{}
+showTab(startTab);
+</script>
+</body>
+</html>
