@@ -182,6 +182,8 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 ---------------------
 1着: 海外ウマ娘A - 総合 23pt (Sec1: 23)
 2着: サンコウニシテネ - 総合 19pt [同着判定1D5: 3] (Sec1: 19)   ← 「1着:」「1位:」どちらでも読めます</pre>
+<pre class="sample">1. エンドライン (86)       ← 「番号. 名前 (合計)」の形も読めます
+2. ユフォリアルージュ (67)</pre>
 <p class="muted" style="margin:0 0 2px">・見出しが無い結果は、確認の画面でレース名を入れます。開催時期は、下の「開催時期の指定がないとき」に入れてください。<br>・「海外ウマ娘A」「名も無きウマ娘Ｂ」のように「ウマ娘」とA、B…で終わる名前はモブとして扱い、記録には残しますが、登録者には追加しません。</p>
 <details style="margin:6px 0"><summary class="muted" style="cursor:pointer"><b>貼り付けられる形2：このツールの「テキスト出力」を貼り戻すとき</b></summary>
 <pre class="sample">◆プレ・オープニング      ← 種類（◆プレ・オープニング／◆本編）。省略できます
@@ -306,7 +308,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <p>「<b>一括設定</b>」タブで、登録者と戦績を、まとめて入れられます。</p>
 <ul>
 <li><b>登録者の一括登録:</b> 名前を1行に1人で貼り付けて、「登録する」を押します。登録した名前は、記録入力の名前の候補に出ます。名前を変えると、記録の中の名前も一緒に直ります。</li>
-<li><b>戦績の一括取り込み:</b> スレに出したレース結果（「1着: 名前 - 総合 23pt …」の形）を、そのまま貼り付けて、「内容を確認する」→「この内容で取り込む」の順に押します。何レース分でも、まとめて貼れます。【】の中がレース名になり、「海外」が入っていれば海外レースになります。開催時期は「開催時期の指定がないとき」に入れます。見出しが無い結果は、確認の画面でレース名を入れます。このツールの「テキスト出力」を貼り戻すこともできます。「見本を入れる」で、すぐ試せます。</li>
+<li><b>戦績の一括取り込み:</b> スレに出したレース結果（「1着: 名前 - 総合 23pt …」や「1. 名前 (86)」の形）を、そのまま貼り付けて、「内容を確認する」→「この内容で取り込む」の順に押します。何レース分でも、まとめて貼れます。【】の中がレース名になり、「海外」が入っていれば海外レースになります。開催時期は「開催時期の指定がないとき」に入れます。見出しが無い結果は、確認の画面でレース名を入れます。このツールの「テキスト出力」を貼り戻すこともできます。「見本を入れる」で、すぐ試せます。</li>
 <li><b>モブ:</b> 「海外ウマ娘A」「名も無きウマ娘Ｂ」のように、「ウマ娘」とA、B…（全角でも半角でも）で終わる名前はモブとして扱います。記録には残りますが、登録者には追加されず、「登録者にいない名前」の案内にも出ません。</li>
 <li>確認の画面で、取り込む件数、同じ記録がすでにある件数、読み取れない行（エラー）が分かります。エラーがあるときは、取り込めません。行を直してください。</li>
 <li>取り込んだ直後は、「直前の取り込みを取り消す」で元に戻せます。</li>
@@ -906,13 +908,18 @@ function parseBulkResults(text,def){
     let m;
     if(isSep(line))return;
     // スレの結果の見出し：🏆付き、または次の行が区切り線か「1着:」の行
-    if(line.includes('🏆')||(/^【/.test(line)&&(isSep(nextLine(i))||threadRankRe.test(nextLine(i))||!/】$/.test(line)))){
+    if(line.includes('🏆')||(/^【/.test(line)&&(isSep(nextLine(i))||threadRankRe.test(nextLine(i))||/^[0-9０-９]+\s*[.．]/.test(nextLine(i))||!/】$/.test(line)))){
       const h=threadRaceTitle(line);
       if(!h.race){errors.push(`${no}行目：レース名が読み取れません。`);cur=null;return}
       if(!period){errors.push(`${no}行目：「${h.race}」の開催時期が分かりません（「開催時期の指定がないとき」を入れてください）。`);cur=null;threadCur='skip';return}
       cur={period,race:h.race,type:h.overseas?'海外レース':type,kind,results:[],line:no};recs.push(cur);threadCur=true;return;
     }
-    if((m=line.match(threadRankRe))){
+    // 「1. 名前 (86)」の形（番号＋点＋名前、かっこの中が数字なら合計ポイント）
+    if(!m&&(m=line.match(/^([0-9０-９]+)\s*[.．]\s*(.+?)\s*[（(]\s*(-?[0-9０-９]+)\s*(?:pt)?\s*[）)]\s*$/u))){
+      m=[line,m[1],'',`${m[2]} - 総合 ${m[3].replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0))}pt`];
+    }else if(!m&&(m=line.match(/^([0-9０-９]+)\s*[.．]\s+(.+)$/u))){m=[line,m[1],'',m[2]]}
+    else if(!m)m=line.match(threadRankRe);
+    if(m){
       if(threadCur==='skip')return;
       if(!cur||!threadCur){
         if(!period){errors.push(`${no}行目：レース名の無い結果の開催時期が分かりません（「開催時期の指定がないとき」を入れてください）。`);return}
