@@ -38,8 +38,9 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .pill{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--btn);font-size:12px;font-weight:normal}
 .rec ol{margin:4px 0 6px;padding-left:0;list-style:none;font-size:14px}
 /* 6人以上のレースは、着順と名前の組を横に並べて、画面の幅で折り返す（5人までは縦に1人ずつ） */
-.rec ol.wrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 6px}
-.rec ol.wrap li{padding:2px 8px;border:1px solid var(--rec-border);border-radius:6px;background:var(--card);min-width:0;overflow-wrap:anywhere;line-height:1.45}
+.rec ol.wrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 6px}
+.rec ol.wrap li{padding:2px 8px;border:1px solid var(--rec-border);border-radius:6px;background:var(--card);min-width:0;word-break:keep-all;overflow-wrap:anywhere;line-height:1.45}
+@media(max-width:600px){.rec ol.wrap{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
 .rec ol.wrap .nt{display:block;font-size:12px}
 .rec ol:not(.wrap) .nt::before{content:'　'}
 .status{margin-top:8px;font-size:13px;color:var(--ok);min-height:1.3em}
