@@ -126,7 +126,8 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 
 <section data-tab="input" id="secBulk">
 <h2>まとめて取り込む</h2>
-<p class="muted">戦績を、テキストでまとめて取り込みます。<b>スレに出したレース結果を、そのまま貼り付けられます。</b>書き直す必要はありません。何レース分でも、まとめて貼れます。取り込む前に、内容を確認できます。取り込んだ直後なら、取り消せます。</p>
+<p class="muted">スレやダイスツールの結果を、そのまま下の欄に貼り付けて「内容を確認する」を押します。何レース分でもまとめて貼れて、取り込む前に内容を確認できます。</p>
+<details style="margin:6px 0"><summary class="muted" style="cursor:pointer"><b>貼り付けられる形（くわしく）</b></summary>
 <p class="muted" style="margin-bottom:2px"><b>貼り付けられる形1：スレに出した結果（そのまま）</b>　ダイスツール（掲示板投稿テンプレート作成ツール）の結果は、標準・コンパクト・詳細・マークダウン・枠付きのどの形式でも読めます。</p>
 <pre class="sample">🏆 【モーリス・ド・ゲスト賞（海外ＧⅠ）】   ← 【】の中がレース名。「海外」が入っていれば海外レース
 ---------------------
@@ -138,8 +139,12 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 
 1. タイコウスルヨ (86)     ← 「番号. 名前 (合計)」の形も読めます
 2. マケルキシナイ (67)</pre>
+<pre class="sample">1着 プリティタレット (69) ---   ← 「着順 名前 (合計) 着差」の形も読めます。着差は記録しません
+2着 マウニャア (68) アタマ
+3着 アリュシアクレスト (66) 1/2
+3着 ティアーズティアラ (66) 同着</pre>
 <p class="muted" style="margin:0 0 2px">・見出しが無い結果は、確認の画面でレース名を入れます。開催時期は、下の「開催時期の指定がないとき」に入れてください。</p>
-<details style="margin:6px 0"><summary class="muted" style="cursor:pointer"><b>貼り付けられる形2：このツールの「戦績出力」のテキストを貼り戻すとき</b></summary>
+<p class="muted" style="margin:8px 0 2px"><b>貼り付けられる形2：このツールの「戦績出力」のテキストを貼り戻すとき</b></p>
 <pre class="sample">◆プレ・オープニング      ← 種類（◆プレ・オープニング／◆本編）。省略できます
 【ジュニア6月後半】       ← 開催時期
 ▼対象レース              ← レースの区分（▼対象レース／▼対象外レース／▼海外レース）。省略できます
@@ -147,8 +152,8 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 1着　サンコウニシテネ（逃げ切り）   ← 着順　名前（備考）。備考は省略できます
 2着　タイコウスルヨ
 競走中止　マケルキシナイ    ← 着順は文字でも書けます</pre>
-</details>
 <p class="muted" style="margin:0">形1と形2は、まぜて貼ることもできます。</p>
+</details>
 <div class="actions"><button id="bulkSampleThread" type="button">見本を入れる（スレの結果）</button><button id="bulkSample" type="button">見本を入れる（戦績出力のテキストの形）</button></div>
 <div class="two">
 <div><label for="bulkPeriod">開催時期の指定がないときの開催時期（任意）</label><input id="bulkPeriod" type="text" placeholder="例：第1ターン"></div>
