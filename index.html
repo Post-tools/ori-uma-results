@@ -38,8 +38,10 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .pill{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--btn);font-size:12px;font-weight:normal}
 .rec ol{margin:4px 0 6px;padding-left:0;list-style:none;font-size:14px}
 /* 6人以上のレースは、着順と名前の組を横に並べて、画面の幅で折り返す（5人までは縦に1人ずつ） */
-.rec ol.wrap{display:flex;flex-wrap:wrap;gap:4px 6px}
-.rec ol.wrap li{padding:1px 8px;border:1px solid var(--rec-border);border-radius:6px;background:var(--card);max-width:100%;overflow-wrap:anywhere}
+.rec ol.wrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 6px}
+.rec ol.wrap li{padding:2px 8px;border:1px solid var(--rec-border);border-radius:6px;background:var(--card);min-width:0;overflow-wrap:anywhere;line-height:1.45}
+.rec ol.wrap .nt{display:block;font-size:12px}
+.rec ol:not(.wrap) .nt::before{content:'　'}
 .status{margin-top:8px;font-size:13px;color:var(--ok);min-height:1.3em}
 .status.err{color:var(--err)}
 .editing{outline:3px solid #f0b429}
@@ -531,7 +533,7 @@ function drawList(){
   all.filter(g=>sel.value==='__all'||g.period===sel.value).forEach(g=>{
     const recs=recordsOf(g).filter(hit);if(!recs.length)return;total+=recs.length;
     html+=`<details class="period-group" open><summary>${esc(g.period)}　<span class="pill">${KIND_LABEL[g.kind]}</span>　<span class="muted">（${recs.length}件）</span></summary>${recs.map(r=>`<div class="rec"><b>${esc(r.race)}</b> <span class="muted">［${esc(r.type)}］</span>
-<ol${r.results.length>=WRAP_FROM?' class="wrap"':''}>${sortedResults(r.results).map(x=>`<li>${esc(rankLabel(x.rank))}　${esc(x.name)}${x.note?`<span class="muted">　（${esc(x.note)}）</span>`:''}</li>`).join('')}</ol>
+<ol${r.results.length>=WRAP_FROM?' class="wrap"':''}>${sortedResults(r.results).map(x=>`<li>${esc(rankLabel(x.rank))}　${esc(x.name)}${x.note?`<span class="muted nt">（${esc(x.note)}）</span>`:''}</li>`).join('')}</ol>
 <button class="small" data-edit="${esc(r.id)}">編集</button> <button class="small danger" data-rm="${esc(r.id)}">削除</button></div>`).join('')}</details>`;
   });
   $('recList').innerHTML=html||'<p class="muted">条件に合う記録はありません。</p>';
