@@ -90,7 +90,6 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 </header>
 <nav id="tabs" role="tablist" aria-label="画面の切り替え">
 <button type="button" role="tab" data-tabbtn="input">記録入力</button>
-<button type="button" role="tab" data-tabbtn="bulk">名簿一覧</button>
 <button type="button" role="tab" data-tabbtn="list">記録一覧</button>
 <button type="button" role="tab" data-tabbtn="output">戦績出力</button>
 <button type="button" role="tab" data-tabbtn="manage">設定・保存</button>
@@ -139,7 +138,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 
 1. タイコウスルヨ (86)     ← 「番号. 名前 (合計)」の形も読めます
 2. マケルキシナイ (67)</pre>
-<p class="muted" style="margin:0 0 2px">・見出しが無い結果は、確認の画面でレース名を入れます。開催時期は、下の「開催時期の指定がないとき」に入れてください。<br>・「海外ウマ娘A」「名も無きウマ娘Ｂ」のように「ウマ娘」とA、B…で終わる名前はモブとして扱い、記録には残しますが、登録者には追加しません。</p>
+<p class="muted" style="margin:0 0 2px">・見出しが無い結果は、確認の画面でレース名を入れます。開催時期は、下の「開催時期の指定がないとき」に入れてください。</p>
 <details style="margin:6px 0"><summary class="muted" style="cursor:pointer"><b>貼り付けられる形2：このツールの「戦績出力」のテキストを貼り戻すとき</b></summary>
 <pre class="sample">◆プレ・オープニング      ← 種類（◆プレ・オープニング／◆本編）。省略できます
 【ジュニア6月後半】       ← 開催時期
@@ -157,7 +156,6 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <div><label for="bulkType">区分の指定がないとき</label><select id="bulkType"><option>対象レース</option><option>対象外レース</option><option>海外レース</option></select></div>
 <div><label for="bulkDup">同じ記録（種類・開催時期・レース名が同じもの）がすでにあるとき</label><select id="bulkDup"><option value="skip">取り込まない（いまの記録を残す）</option><option value="replace">置き換える（着順を新しい内容にする）</option><option value="add">別の記録として追加する</option></select></div>
 </div>
-<label><input id="bulkAddMembers" type="checkbox" checked> 出てきた名前を、登録者にも追加する（モブは追加しません）</label>
 <label><input id="bulkPtsNote" type="checkbox"> スレの結果の合計ポイント（pt）と同着判定の出目を、備考に入れる</label>
 <textarea id="bulkText" style="min-height:240px" placeholder="ここに戦績のテキストを貼り付けます"></textarea>
 <div class="actions"><button id="bulkPreview" class="primary" type="button">内容を確認する</button><button id="bulkImport" type="button" disabled>この内容で取り込む</button><button id="bulkUndo" type="button" class="danger" style="display:none">直前の取り込みを取り消す</button></div>
@@ -203,25 +201,24 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 </details>
 </section>
 
-<section data-tab="bulk">
-<h2>名簿の一括登録</h2>
-<p class="muted">参加者の名前を、まとめて登録します。登録した名前は、「記録入力」で名前を入れるときの候補に出ます（打ち間違いの防止になります）。1行に1人で入れてください（カンマ「,」や読点「、」で区切っても大丈夫です）。すでに登録済みの名前は、重ねて登録しません。</p>
-<textarea id="memberInput" style="min-height:120px" placeholder="例&#10;サンコウニシテネ&#10;タイコウスルヨ&#10;マケルキシナイ"></textarea>
-<div class="actions"><button id="memberAdd" class="primary" type="button">登録する</button><button id="memberFromMgr" type="button" disabled>マネージャーのキャラクターを登録者に追加</button></div>
-<div id="memberStatus" class="status"></div>
-</section>
 
-<section data-tab="bulk">
-<h2>名簿一覧 <span id="memberCount" class="muted"></span></h2>
-<div id="memberUnreg"></div>
-<div id="memberList"></div>
-</section>
 
 
 <section data-tab="manage">
-<h2>開催時期の並び順・名前の変更</h2>
+<h2>開催時期の並び順・開催時期名の変更</h2>
 <p class="muted">出力は、ここに並んでいる順になります。同じ開催時期の中は、対象レース→対象外レース→海外レースの順です。</p>
 <div id="periodManage"></div>
+</section>
+
+<section data-tab="manage">
+<h2>名前の一括変更</h2>
+<p class="muted">名前の打ち間違いなどを、すべての記録でまとめて直します。直したい名前を選び、新しい名前を入れて「変更する」を押してください。新しい名前がすでに記録にあるときは、1つの名前にまとまります。</p>
+<div class="two">
+<div><label for="renFrom">直したい名前</label><select id="renFrom"></select></div>
+<div><label for="renTo">新しい名前</label><input id="renTo" type="text" autocomplete="off" list="nameList"></div>
+</div>
+<div class="actions"><button id="renRun" class="primary" type="button">変更する</button></div>
+<div id="renStatus" class="status"></div>
 </section>
 
 <section data-tab="manage">
@@ -327,12 +324,11 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 </ul>
 </details>
 
-<details><summary>名簿とまとめて取り込む</summary>
-<p>名前は「<b>名簿一覧</b>」タブ、戦績のまとめての取り込みは「<b>記録入力</b>」タブの「まとめて取り込む」で行います。名簿に入っている人を、画面では「登録者」とも呼びます。</p>
+<details><summary>まとめて取り込む・名前の一括変更</summary>
+<p>戦績のまとめての取り込みは「<b>記録入力</b>」タブの「まとめて取り込む」、名前の打ち間違いの直しは「<b>設定・保存</b>」タブの「名前の一括変更」で行います。</p>
 <ul>
-<li><b>名簿の一括登録（名簿一覧タブ）:</b> 名前を1行に1人で貼り付けて、「登録する」を押します。登録した名前は、記録入力の名前の候補に出ます。名前を変えると、記録の中の名前も一緒に直ります。</li>
 <li><b>まとめて取り込む（記録入力タブ）:</b> スレに出したレース結果（「1着: 名前 - 総合 23pt …」や「1. 名前 (86)」の形）や、ダイスツール（掲示板投稿テンプレート作成ツール）の結果のテキストを、そのまま貼り付けて、「内容を確認する」→「この内容で取り込む」の順に押します。何レース分でも、まとめて貼れます。【】の中がレース名になり、「海外」が入っていれば海外レースになります。開催時期は「開催時期の指定がないとき」に入れます。見出しが無い結果は、確認の画面でレース名を入れます。このツールの「戦績出力」で作ったテキストを貼り戻すこともできます。「見本を入れる」で、すぐ試せます。</li>
-<li><b>モブ:</b> 「海外ウマ娘A」「名も無きウマ娘Ｂ」のように、「ウマ娘」とA、B…（全角でも半角でも）で終わる名前はモブとして扱います。記録には残りますが、登録者には追加されず、「登録者にいない名前」の案内にも出ません。</li>
+<li><b>名前の一括変更（設定・保存タブ）:</b> 直したい名前を選び、新しい名前を入れて「変更する」を押すと、すべての記録の名前がまとめて直ります。新しい名前がすでに記録にあるときは、1つの名前にまとまります。</li>
 <li>確認の画面で、取り込む件数、同じ記録がすでにある件数、読み取れない行（エラー）が分かります。エラーがあるときは、取り込めません。行を直してください。</li>
 <li>取り込んだ直後は、「直前の取り込みを取り消す」で元に戻せます。</li>
 <li>このツールの「戦績出力」で作ったテキストは、そのまま貼り戻せます（1行に複数人を並べた形も読み取れます）。たとえば、別の端末へ戦績を移すときや、直す前に控えを取るときに便利です。</li>
@@ -354,7 +350,6 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <p>「オリウマレースマネージャー」の「プロジェクト全体をJSONファイルに保存」で書き出したファイルを、「設定・保存」タブの「マネージャーのデータを取り込む」で読み込むと、次のことができます。</p>
 <ul>
 <li>開催時期・レース名・キャラクター名が、入力の候補に出ます。</li>
-<li>「名簿一覧」タブの「マネージャーのキャラクターを登録者に追加」で、キャラクターを登録者にまとめて入れられます。</li>
 <li>「記録入力」の「出走予定から名前を入れる」で、そのレースの出走者が、着順表に入ります（着順は、あとで直してください）。</li>
 </ul>
 <p>マネージャー側のデータは、変わりません。</p>
@@ -376,7 +371,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <details><summary>困ったとき</summary>
 <ul>
 <li><b>記録が消えた:</b> 別のブラウザや、別の端末、シークレットウィンドウで開くと、保存した記録は見えません。以前使っていたブラウザで開き直してください。</li>
-<li><b>名前の候補が出ない:</b> 登録者や、過去の記録に出てきた名前が、候補になります。「名簿一覧」タブで登録してください。</li>
+<li><b>名前の候補が出ない:</b> 過去の記録に出てきた名前と、取り込んだマネージャーのキャラクター名が、候補になります。初めて出る名前は、そのまま手で入れてください。</li>
 <li><b>一括取り込みが「エラー」になる:</b> 確認の画面に、何行目が読み取れないか出ます。開催時期が分からないときは、「開催時期の指定がないとき」に入れてください。戦績出力のテキストを貼ったときは、「■レース名」の前に着順が書かれていないかも確認してください。</li>
 <li><b>「書き出す記録がありません」と出る:</b> 「戦績出力」タブの「出力する範囲」と「出力する開催時期」に合う記録がありません。「すべて」を選び直してください。</li>
 <li><b>CSVの名前の前に「'」が付いている:</b> 「=」「-」などで始まる文字を、表計算ソフトが計算式と間違えないように付けたものです。付けたくないときは、Excel形式（.xlsx）で書き出してください。</li>
@@ -833,7 +828,7 @@ if(darkQuery){const onChange=()=>{if(themeChoice==='auto')applyTheme()};darkQuer
 applyTheme();
 const TABKEY='oriuma_results_tab';
 function showTab(name){
-  if(!['input','list','output','bulk','manage','guide'].includes(name))name='input';
+  if(!['input','list','output','manage','guide'].includes(name))name='input';
   document.querySelectorAll('section[data-tab]').forEach(sec=>{sec.hidden=sec.dataset.tab!==name});
   document.querySelectorAll('[data-tabbtn]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tabbtn===name)));
   try{localStorage.setItem(TABKEY,name)}catch{}
@@ -843,58 +838,32 @@ document.querySelectorAll('[data-tabbtn]').forEach(b=>b.addEventListener('click'
 $('goBulk').onclick=()=>{$('secBulk').scrollIntoView({behavior:'smooth',block:'start'})};
 
 
-// ---- 登録者 ----
-// モブ：「◯◯ウマ娘A」「◯◯ウマ娘Ｂ」のように「ウマ娘」＋英字1文字（全角・半角）で終わる名前
-function isMob(n){return /ウマ娘\s*[A-Za-zＡ-Ｚａ-ｚ]$/.test(String(n||'').trim())}
-function memberCountOf(n){return db.records.reduce((c,r)=>c+r.results.filter(x=>x.name===n).length,0)}
-function drawMembers(){
-  const un=[...new Set(db.records.flatMap(r=>r.results.map(x=>x.name)))].filter(n=>!db.members.includes(n)&&!isMob(n));
-  $('memberCount').textContent=`（${db.members.length}名）`;
-  $('memberList').innerHTML=db.members.length?db.members.map((n,i)=>`<div class="member-row"><span class="member-name">${esc(n)}</span><span class="muted">戦績 ${memberCountOf(n)}件</span><button class="small" data-mren="${i}">名前を変える</button><button class="small danger" data-mdel="${i}">削除</button></div>`).join(''):'<p class="muted">登録者はまだいません。</p>';
-  $('memberUnreg').innerHTML=un.length?`<p class="muted">戦績にはあるが、登録者にいない名前：${un.map(esc).join('、')}</p><div class="actions" style="margin:4px 0 10px"><button class="small" id="memberAddUnreg" type="button">これらを登録者に追加</button></div>`:'';
-  const hasMgr=!!(db.mgr&&Array.isArray(db.mgr.names)&&db.mgr.names.length);
-  $('memberFromMgr').disabled=!hasMgr;
-  $('memberFromMgr').title=hasMgr?'':'「設定・保存」タブでマネージャーのデータを取り込むと使えます';
+// ---- 名前の一括変更（設定・保存タブ） ----
+// 保存データの members（以前の名簿）は消さずに残し、名前の候補にだけ使う。
+function drawRename(){
+  const counts=new Map();
+  db.records.forEach(r=>r.results.forEach(x=>{const n=x.name.trim();if(n)counts.set(n,(counts.get(n)||0)+1)}));
+  const names=[...counts.keys()].sort((a,b)=>a.localeCompare(b,'ja'));
+  const cur=$('renFrom').value;
+  $('renFrom').innerHTML=names.length?names.map(n=>`<option value="${esc(n)}">${esc(n)}（${counts.get(n)}件）</option>`).join(''):'<option value="">（記録がまだありません）</option>';
+  if(names.includes(cur))$('renFrom').value=cur;
+  $('renRun').disabled=!names.length;
 }
-function addMembers(names){
-  const added=[],skipped=[];
-  uniqStrings(names).forEach(n=>{if(db.members.includes(n))skipped.push(n);else{db.members.push(n);added.push(n)}});
-  return {added,skipped};
-}
-$('memberAdd').onclick=()=>{
-  const names=$('memberInput').value.split(/[\n,、，;；\t]+/);
-  if(!uniqStrings(names).length)return setStatus('memberStatus','名前を入力してください。',true);
-  const r=addMembers(names);if(!save())return;
-  $('memberInput').value='';renderAll();
-  setStatus('memberStatus',`${r.added.length}名を登録しました。`+(r.skipped.length?`（すでに登録済みの${r.skipped.length}名は、そのままです。）`:''));
+$('renRun').onclick=()=>{
+  const old=$('renFrom').value,nw=$('renTo').value.trim();
+  if(!old)return;
+  if(!nw)return setStatus('renStatus','新しい名前を入れてください。',true);
+  if(nw===old)return setStatus('renStatus','いまと同じ名前です。',true);
+  const n=db.records.reduce((c,r)=>c+r.results.filter(x=>x.name===old).length,0);
+  const exists=db.records.some(r=>r.results.some(x=>x.name===nw));
+  if(!confirm(exists?`「${nw}」はすでに記録にあります。「${old}」（${n}件）を「${nw}」にまとめます。よろしいですか？`:`「${old}」（${n}件）を、すべての記録で「${nw}」に変えます。よろしいですか？`))return;
+  db.records.forEach(r=>r.results.forEach(x=>{if(x.name===old)x.name=nw}));
+  const i=db.members.indexOf(old);
+  if(i>=0){if(db.members.includes(nw))db.members.splice(i,1);else db.members[i]=nw}
+  if(!save())return;
+  $('renTo').value='';renderAll();$('renFrom').value=nw;
+  setStatus('renStatus',`「${old}」を「${nw}」に変えました（${n}件）。`);
 };
-$('memberFromMgr').onclick=()=>{
-  const r=addMembers(db.mgr?.names||[]);if(!save())return;renderAll();
-  setStatus('memberStatus',`マネージャーのキャラクターから、${r.added.length}名を登録しました。`+(r.skipped.length?`（すでに登録済みの${r.skipped.length}名は、そのままです。）`:''));
-};
-$('memberUnreg').addEventListener('click',e=>{
-  if(e.target.id!=='memberAddUnreg')return;
-  const un=[...new Set(db.records.flatMap(r=>r.results.map(x=>x.name)))].filter(n=>!db.members.includes(n)&&!isMob(n));
-  const r=addMembers(un);if(!save())return;renderAll();setStatus('memberStatus',`${r.added.length}名を登録者に追加しました。`);
-});
-$('memberList').addEventListener('click',e=>{
-  const d=e.target.dataset;
-  if(d.mdel!==undefined){
-    const n=db.members[+d.mdel];if(n===undefined)return;
-    if(!confirm(`「${n}」を登録者から外します。戦績の記録は、そのまま残ります。よろしいですか？`))return;
-    db.members.splice(+d.mdel,1);save();renderAll();
-  }
-  if(d.mren!==undefined){
-    const old=db.members[+d.mren];if(old===undefined)return;
-    const nw=(prompt('新しい名前を入力してください（戦績の記録の中の名前も、まとめて直ります）',old)||'').trim();
-    if(!nw||nw===old)return;
-    const exists=db.members.includes(nw);
-    if(exists&&!confirm(`「${nw}」はすでに登録されています。「${old}」を「${nw}」にまとめますか？`))return;
-    db.records.forEach(r=>r.results.forEach(x=>{if(x.name===old)x.name=nw}));
-    if(exists)db.members.splice(+d.mren,1);else db.members[+d.mren]=nw;
-    save();renderAll();setStatus('memberStatus',`「${old}」を「${nw}」に変えました。`);
-  }
-});
 
 // ---- 戦績の一括取り込み ----
 let bulkParsed=null,bulkBackup=null;
@@ -1104,8 +1073,6 @@ $('bulkPreview').onclick=()=>{
   const seen=new Map();r.recs.forEach(x=>seen.set(bulkKey(x),(seen.get(bulkKey(x))||0)+1));
   const inTextDup=[...seen.values()].filter(c=>c>1).length;
   const names=new Set(r.recs.flatMap(x=>x.results.map(y=>y.name)));
-  const unreg=[...names].filter(n=>!db.members.includes(n)&&!isMob(n));
-  const mobs=[...names].filter(isMob);
   const unnamedN=r.recs.filter(x=>x.needsName).length;
   let html='';
   if(r.errors.length)html+=`<p class="status err"><b>読み取れない行があります（${r.errors.length}件）。直してから、もう一度確認してください。</b></p><ul class="msglist status err">${r.errors.slice(0,30).map(e=>`<li>${esc(e)}</li>`).join('')}${r.errors.length>30?`<li>ほか${r.errors.length-30}件</li>`:''}</ul>`;
@@ -1116,8 +1083,6 @@ $('bulkPreview').onclick=()=>{
     const mode=$('bulkDup').value;
     if(dupN)html+=`<p class="warn">すでにある記録と同じもの：${dupN}件（${mode==='skip'?'取り込みません':mode==='replace'?'置き換えます':'別の記録として追加します'}）</p>`;
     if(inTextDup)html+=`<p class="warn">貼り付けたテキストの中に、同じ記録が重なっているもの：${inTextDup}件</p>`;
-    if($('bulkAddMembers').checked&&unreg.length)html+=`<p class="muted">登録者に追加される名前：${unreg.map(esc).join('、')}</p>`;
-    if(mobs.length)html+=`<p class="muted">モブとして扱う名前（記録には残し、登録者には追加しません）：${mobs.map(esc).join('、')}</p>`;
     if(unnamedN)html+=`<p class="warn"><b>レース名の無い結果が${unnamedN}件あります。下の欄にレース名を入れてから取り込んでください。</b></p><div>`+r.recs.map((x,i)=>x.needsName?`<div style="margin:6px 0"><label for="bulkName${i}">レース名（${esc(x.results.slice(0,3).map(y=>y.name).join('、'))}${x.results.length>3?' ほか':''}）</label><input id="bulkName${i}" data-bulkname="${i}" type="text" placeholder="例：皐月賞"></div>`:'').join('')+`</div>`;
     html+=`<div style="max-height:260px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:4px 8px;margin-top:6px">`+r.recs.slice(0,200).map(x=>`<div class="member-row"><span class="pill">${KIND_LABEL[x.kind]}</span><span>${esc(x.period)}</span><b>${x.needsName?'<span class="warn">（レース名を入れてください）</span>':esc(x.race)}</b><span class="muted">［${esc(x.type)}］${x.results.length}名${exist.has(bulkKey(x))?'　<span class="warn">（すでにあります）</span>':''}</span></div>`).join('')+(r.recs.length>200?`<p class="muted">ほか${r.recs.length-200}件</p>`:'')+`</div>`;
   }else if(!r.errors.length)html+='<p class="muted">取り込めるレースが見つかりませんでした。</p>';
@@ -1127,7 +1092,7 @@ $('bulkPreview').onclick=()=>{
   bulkParsed=r;$('bulkImport').disabled=false;
   setStatus('bulkStatus',unnamedN?'レース名を入れてから、「この内容で取り込む」を押してください。':'内容を確認して、よければ「この内容で取り込む」を押してください。');
 };
-['bulkPeriod','bulkKind','bulkType','bulkDup','bulkAddMembers','bulkPtsNote','bulkText'].forEach(id=>$(id).addEventListener('input',()=>{bulkParsed=null;$('bulkImport').disabled=true}));
+['bulkPeriod','bulkKind','bulkType','bulkDup','bulkPtsNote','bulkText'].forEach(id=>$(id).addEventListener('input',()=>{bulkParsed=null;$('bulkImport').disabled=true}));
 $('bulkImport').onclick=()=>{
   if(!bulkParsed)return;
   const missing=[];
@@ -1145,12 +1110,10 @@ $('bulkImport').onclick=()=>{
     if(!db.periods.includes(r.period))db.periods.push(r.period);
     added++;
   });
-  let addedMembers=0;
-  if($('bulkAddMembers').checked)addedMembers=addMembers(recs.flatMap(r=>r.results.map(x=>x.name)).filter(n=>!isMob(n))).added.length;
   if(!save()){db=normalize(JSON.parse(bulkBackup));bulkBackup=null;renderAll();return}
   bulkParsed=null;$('bulkImport').disabled=true;$('bulkUndo').style.display='';
   renderAll();
-  setStatus('bulkStatus',`取り込みました：追加 ${added}件`+(replaced?`／置き換え ${replaced}件`:'')+(skipped?`／取り込まなかった ${skipped}件`:'')+(addedMembers?`／登録者に追加 ${addedMembers}名`:'')+'。「記録一覧」で確認できます。');
+  setStatus('bulkStatus',`取り込みました：追加 ${added}件`+(replaced?`／置き換え ${replaced}件`:'')+(skipped?`／取り込まなかった ${skipped}件`:'')+'。「記録一覧」で確認できます。');
 };
 $('bulkUndo').onclick=()=>{
   if(!bulkBackup)return;
@@ -1160,7 +1123,7 @@ $('bulkUndo').onclick=()=>{
   setStatus('bulkStatus','取り込む前の状態に戻しました。');
 };
 
-function renderAll(){drawLists();drawList();drawOutput();drawPeriodManage();drawMembers()}
+function renderAll(){drawLists();drawList();drawOutput();drawPeriodManage();drawRename()}
 drawRows();renderAll();
 let startTab='input';try{startTab=localStorage.getItem(TABKEY)||'input'}catch{}
 showTab(startTab);
