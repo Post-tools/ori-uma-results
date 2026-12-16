@@ -93,7 +93,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <nav id="tabs" role="tablist" aria-label="画面の切り替え">
 <button type="button" role="tab" data-tabbtn="input">記録入力</button>
 <button type="button" role="tab" data-tabbtn="list">記録一覧</button>
-<button type="button" role="tab" data-tabbtn="output">テキスト出力</button>
+<button type="button" role="tab" data-tabbtn="output">戦績出力</button>
 <button type="button" role="tab" data-tabbtn="bulk">一括設定</button>
 <button type="button" role="tab" data-tabbtn="manage">設定・保存</button>
 <button type="button" role="tab" data-tabbtn="guide">使い方</button>
@@ -146,17 +146,12 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <div><label for="listQuery">名前・レース名で探す</label><input id="listQuery" type="text" placeholder="例：サンプル、皐月賞"></div>
 </div>
 <div class="actions"><button type="button" class="small" id="listOpenAll">すべて開く</button><button type="button" class="small" id="listCloseAll">すべて閉じる</button><span id="listCount" class="muted" style="align-self:center"></span></div>
-<details class="sheet-export"><summary>ExcelやGoogleスプレッドシートに書き出す</summary>
-<p class="muted">いま一覧に出ている記録（上の絞り込みの結果）を、1人1行の表にしてファイルに書き出します。列は「時期の種類・開催時期・区分・レース名・着順・名前・備考」です。保存してある記録は変わりません。</p>
-<div class="actions" style="margin-top:4px"><button type="button" class="primary" id="dlXlsx">Excel形式（.xlsx）で書き出す</button><button type="button" id="dlCsv">CSV形式（.csv）で書き出す</button></div>
-<p class="muted" style="margin:6px 0 0">・Excel：書き出した .xlsx をそのまま開けます。<br>・Googleスプレッドシート：Googleドライブに .xlsx をアップロードして開くか、スプレッドシートの「ファイル」→「インポート」で .xlsx か .csv を選びます。</p>
-<div id="sheetStatus" class="status"></div>
-</details>
 <div id="recList"></div>
 </section>
 
 <section data-tab="output">
-<h2>テキスト出力</h2>
+<h2>戦績出力</h2>
+<p class="muted" style="margin-top:0">掲示板に貼るテキストを作ります。いちばん下から、ExcelやGoogleスプレッドシートで開けるファイルにも書き出せます。どちらも、下の「出力する範囲」と「出力する開催時期」で選んだ記録が対象です。</p>
 <div class="two">
 <div><label for="outKind">出力する範囲</label><select id="outKind"><option value="__all">すべて（プレ・オープニング＋本編）</option><option value="pre">プレ・オープニングのみ</option><option value="main">本編のみ</option></select></div>
 <div><label for="outPeriod">出力する開催時期</label><select id="outPeriod"></select></div>
@@ -174,6 +169,12 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <button id="dlText" type="button">.txt でダウンロード</button>
 </div>
 <div id="outStatus" class="status"></div>
+<details class="sheet-export"><summary>ExcelやGoogleスプレッドシートに書き出す</summary>
+<p class="muted">上の「出力する範囲」と「出力する開催時期」で選んだ記録を、1人1行の表にしてファイルに書き出します。列は「時期の種類・開催時期・区分・レース名・着順・名前・備考」です（「備考を含める」を外すと、備考の列は付きません）。見出しや1行に並べる人数の設定は、表には関係しません。保存してある記録は変わりません。</p>
+<div class="actions" style="margin-top:4px"><button type="button" class="primary" id="dlXlsx">Excel形式（.xlsx）で書き出す</button><button type="button" id="dlCsv">CSV形式（.csv）で書き出す</button></div>
+<p class="muted" style="margin:6px 0 0">・Excel：書き出した .xlsx をそのまま開けます。<br>・Googleスプレッドシート：Googleドライブに .xlsx をアップロードして開くか、スプレッドシートの「ファイル」→「インポート」で .xlsx か .csv を選びます。</p>
+<div id="sheetStatus" class="status"></div>
+</details>
 </section>
 
 <section data-tab="bulk">
@@ -205,7 +206,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 1. タイコウスルヨ (86)     ← 「番号. 名前 (合計)」の形も読めます
 2. マケルキシナイ (67)</pre>
 <p class="muted" style="margin:0 0 2px">・見出しが無い結果は、確認の画面でレース名を入れます。開催時期は、下の「開催時期の指定がないとき」に入れてください。<br>・「海外ウマ娘A」「名も無きウマ娘Ｂ」のように「ウマ娘」とA、B…で終わる名前はモブとして扱い、記録には残しますが、登録者には追加しません。</p>
-<details style="margin:6px 0"><summary class="muted" style="cursor:pointer"><b>貼り付けられる形2：このツールの「テキスト出力」を貼り戻すとき</b></summary>
+<details style="margin:6px 0"><summary class="muted" style="cursor:pointer"><b>貼り付けられる形2：このツールの「戦績出力」のテキストを貼り戻すとき</b></summary>
 <pre class="sample">◆プレ・オープニング      ← 種類（◆プレ・オープニング／◆本編）。省略できます
 【ジュニア6月後半】       ← 開催時期
 ▼対象レース              ← レースの区分（▼対象レース／▼対象外レース／▼海外レース）。省略できます
@@ -215,7 +216,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 競走中止　マケルキシナイ    ← 着順は文字でも書けます</pre>
 </details>
 <p class="muted" style="margin:0">形1と形2は、まぜて貼ることもできます。</p>
-<div class="actions"><button id="bulkSampleThread" type="button">見本を入れる（スレの結果）</button><button id="bulkSample" type="button">見本を入れる（テキスト出力の形）</button></div>
+<div class="actions"><button id="bulkSampleThread" type="button">見本を入れる（スレの結果）</button><button id="bulkSample" type="button">見本を入れる（戦績出力のテキストの形）</button></div>
 <div class="two">
 <div><label for="bulkPeriod">開催時期の指定がないときの開催時期（任意）</label><input id="bulkPeriod" type="text" placeholder="例：第1ターン"></div>
 <div><label for="bulkKind">種類の指定がないとき</label><select id="bulkKind"><option value="main">本編</option><option value="pre">プレ・オープニング</option></select></div>
@@ -266,7 +267,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <li>「着順表」に、着順と名前を入れます（備考は任意です）。行が足りなければ「＋ 行を追加」を押します。</li>
 <li>「この記録を保存」を押します。</li>
 <li>「<b>記録一覧</b>」で、保存した内容を確認できます。</li>
-<li>「<b>テキスト出力</b>」タブで、掲示板に貼るテキストを作り、「テキストをコピー」を押します。</li>
+<li>「<b>戦績出力</b>」タブで、掲示板に貼るテキストを作り、「テキストをコピー」を押します。</li>
 </ol>
 <p>データは、お使いの端末のブラウザの中に自動で保存されます。保存ボタンを押さなくても、記録を保存した時点で残ります。</p>
 </details>
@@ -277,7 +278,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <li><b>同着</b>は、同じ数字を入れます（例：2人とも「1」）。</li>
 <li>「競走中止」「出走取消」などの<b>文字</b>も入れられます。数字の着順の後ろに並びます。</li>
 <li>名前が空の行は、保存されません。</li>
-<li>備考には、合計ポイントやひとことなどを自由に書けます。出力に含めるかは、「テキスト出力」で選べます。</li>
+<li>備考には、合計ポイントやひとことなどを自由に書けます。出力に含めるかは、「戦績出力」で選べます。</li>
 </ul>
 </details>
 
@@ -285,13 +286,13 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <ul>
 <li>記録には、<b>種類</b>（プレ・オープニング／本編）を付けます。<b>開催時期の名前では区別しません。</b>プレ・オープニングで決まった時期も、本編と同じ書き方で入れられます。同じ名前の時期（例：11月後半）を、両方に使っても大丈夫です。</li>
 <li>一覧と出力では、<b>プレ・オープニングが先、本編があと</b>に並びます。</li>
-<li>「記録一覧」では、種類で絞り込めます。「テキスト出力」では、「出力する範囲」で、すべて／プレ・オープニングのみ／本編のみ を選べます。</li>
+<li>「記録一覧」では、種類で絞り込めます。「戦績出力」では、「出力する範囲」で、すべて／プレ・オープニングのみ／本編のみ を選べます。</li>
 <li>種類をあとから変えるときは、「設定・保存」タブの開催時期の一覧で、時期ごとに変えられます。</li>
 </ul>
 </details>
 
 <details><summary>レースの区分（対象・対象外・海外）</summary>
-<p>記録ごとに、「対象レース」「対象外レース」「海外レース」を選べます。同じ開催時期の中では、<b>対象レース → 対象外レース → 海外レース</b>の順に並びます。「テキスト出力」で、区分ごとの見出し（▼対象レース など）を付けることもできます。</p>
+<p>記録ごとに、「対象レース」「対象外レース」「海外レース」を選べます。同じ開催時期の中では、<b>対象レース → 対象外レース → 海外レース</b>の順に並びます。「戦績出力」で、区分ごとの見出し（▼対象レース など）を付けることもできます。</p>
 </details>
 
 <details><summary>記録の編集・削除</summary>
@@ -305,8 +306,8 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 
 <details><summary>ExcelやGoogleスプレッドシートに書き出す</summary>
 <ul>
-<li>「記録一覧」タブの「ExcelやGoogleスプレッドシートに書き出す」を開いて、ボタンを押します。</li>
-<li>書き出すのは、いま一覧に出ている記録です。種類・開催時期・検索で絞り込んでから押すと、その分だけ書き出せます。</li>
+<li>「戦績出力」タブのいちばん下にある「ExcelやGoogleスプレッドシートに書き出す」を開いて、ボタンを押します。</li>
+<li>書き出す記録は、テキストと同じく「出力する範囲」と「出力する開催時期」で選べます。「備考を含める」を外すと、備考の列を付けずに書き出します。見出しや1行に並べる人数の設定は、表には関係しません。</li>
 <li>表は1人1行で、列は「時期の種類・開催時期・区分・レース名・着順・名前・備考」です。着順が数字のときは数として入るので、表計算ソフトで並べ替えや絞り込みができます。</li>
 <li><b>Excel形式（.xlsx）:</b> Excelでそのまま開けます。Googleスプレッドシートでも、Googleドライブにアップロードして開くか、「ファイル」→「インポート」で開けます。迷ったらこちらを使ってください。</li>
 <li><b>CSV形式（.csv）:</b> 文字だけのファイルです。Excelで開いても文字化けしない形で書き出します。名前や備考が「=」「+」「-」「@」で始まるときは、計算式と間違えられないよう、先頭に「'」が付きます。</li>
@@ -314,7 +315,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 </ul>
 </details>
 
-<details><summary>テキスト出力の使い方</summary>
+<details><summary>戦績出力（テキスト）の使い方</summary>
 <ul>
 <li>「出力する範囲」で、すべて／プレ・オープニングのみ／本編のみ を選べます。</li>
 <li>開催時期を1つだけ選んで出力することもできます。</li>
@@ -341,13 +342,13 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <p>「<b>一括設定</b>」タブで、登録者と戦績を、まとめて入れられます。</p>
 <ul>
 <li><b>登録者の一括登録:</b> 名前を1行に1人で貼り付けて、「登録する」を押します。登録した名前は、記録入力の名前の候補に出ます。名前を変えると、記録の中の名前も一緒に直ります。</li>
-<li><b>戦績の一括取り込み:</b> スレに出したレース結果（「1着: 名前 - 総合 23pt …」や「1. 名前 (86)」の形）を、そのまま貼り付けて、「内容を確認する」→「この内容で取り込む」の順に押します。何レース分でも、まとめて貼れます。【】の中がレース名になり、「海外」が入っていれば海外レースになります。開催時期は「開催時期の指定がないとき」に入れます。見出しが無い結果は、確認の画面でレース名を入れます。このツールの「テキスト出力」を貼り戻すこともできます。「見本を入れる」で、すぐ試せます。</li>
+<li><b>戦績の一括取り込み:</b> スレに出したレース結果（「1着: 名前 - 総合 23pt …」や「1. 名前 (86)」の形）を、そのまま貼り付けて、「内容を確認する」→「この内容で取り込む」の順に押します。何レース分でも、まとめて貼れます。【】の中がレース名になり、「海外」が入っていれば海外レースになります。開催時期は「開催時期の指定がないとき」に入れます。見出しが無い結果は、確認の画面でレース名を入れます。このツールの「戦績出力」で作ったテキストを貼り戻すこともできます。「見本を入れる」で、すぐ試せます。</li>
 <li><b>モブ:</b> 「海外ウマ娘A」「名も無きウマ娘Ｂ」のように、「ウマ娘」とA、B…（全角でも半角でも）で終わる名前はモブとして扱います。記録には残りますが、登録者には追加されず、「登録者にいない名前」の案内にも出ません。</li>
 <li>確認の画面で、取り込む件数、同じ記録がすでにある件数、読み取れない行（エラー）が分かります。エラーがあるときは、取り込めません。行を直してください。</li>
 <li>取り込んだ直後は、「直前の取り込みを取り消す」で元に戻せます。</li>
-<li>このツールの「テキスト出力」の内容は、そのまま貼り戻せます（1行に複数人を並べた形も読み取れます）。たとえば、別の端末へ戦績を移すときや、直す前に控えを取るときに便利です。</li>
+<li>このツールの「戦績出力」で作ったテキストは、そのまま貼り戻せます（1行に複数人を並べた形も読み取れます）。たとえば、別の端末へ戦績を移すときや、直す前に控えを取るときに便利です。</li>
 </ul>
-<p class="muted">注意：テキスト出力の備考にカッコが付く形（例：「サンプル（15pt）」）は、取り込み時に、最後のカッコの中を備考として読み取ります。名前の最後に「（NPC）」のようなカッコが付く名前は、備考として扱われます。そのような名前は、「記録入力」から入れてください。</p>
+<p class="muted">注意：戦績出力のテキストで備考にカッコが付く形（例：「サンプル（15pt）」）は、取り込み時に、最後のカッコの中を備考として読み取ります。名前の最後に「（NPC）」のようなカッコが付く名前は、備考として扱われます。そのような名前は、「記録入力」から入れてください。</p>
 </details>
 
 <details><summary>ダイスツールの結果を取り込む（任意）</summary>
@@ -381,7 +382,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <ul>
 <li><b>記録が消えた:</b> 別のブラウザや、別の端末、シークレットウィンドウで開くと、保存した記録は見えません。以前使っていたブラウザで開き直してください。</li>
 <li><b>名前の候補が出ない:</b> 登録者や、過去の記録に出てきた名前が、候補になります。「一括設定」タブで登録してください。</li>
-<li><b>一括取り込みが「エラー」になる:</b> 確認の画面に、何行目が読み取れないか出ます。開催時期が分からないときは、「開催時期の指定がないとき」に入れてください。テキスト出力の形で貼ったときは、「■レース名」の前に着順が書かれていないかも確認してください。</li>
+<li><b>一括取り込みが「エラー」になる:</b> 確認の画面に、何行目が読み取れないか出ます。開催時期が分からないときは、「開催時期の指定がないとき」に入れてください。戦績出力のテキストを貼ったときは、「■レース名」の前に着順が書かれていないかも確認してください。</li>
 <li><b>コピーできない:</b> ブラウザによっては、自動のコピーが使えません。出力のテキストの枠を選んで、手でコピーしてください。</li>
 </ul>
 </details>
@@ -454,10 +455,10 @@ function sortedResults(list){
 }
 
 const KIND_LABEL={pre:'プレ・オープニング',main:'本編'};
-// この人数以上のレースは、記録一覧で名前を横に並べて折り返し、テキスト出力でも1行に複数人を並べる
+// この人数以上のレースは、記録一覧で名前を横に並べて折り返し、戦績出力のテキストでも1行に複数人を並べる
 // （いまは全部のレースを横並びにそろえるため 1。人数で切り替えたいときは、この数字を変える）
 const WRAP_FROM=1;
-// テキスト出力で、1行に並べた人の区切り（一括取り込みでも、この区切りで読み分ける）
+// 戦績出力のテキストで、1行に並べた人の区切り（一括取り込みでも、この区切りで読み分ける）
 const ROW_SEP='／';
 // 記録の種類：pre=プレ・オープニングで決まった記録／main=本編。開催時期の名前では区別せず、記録ごとに持ちます。
 // 同じ名前の開催時期が、プレ・オープニングと本編の両方にあっても、別々にまとまります。
@@ -542,7 +543,6 @@ $('cancelEdit').onclick=()=>{resetForm(false);setStatus('recStatus','')};
 
 // ---- 一覧 ----
 // 記録一覧の絞り込み（種類・開催時期・名前やレース名の検索）に合う記録を、開催時期ごとに返す
-// 一覧の表示と、ExcelやCSVへの書き出しの両方が使う
 function listShownGroups(){
   const per=$('listPeriod').value||'__all',q=$('listQuery').value.trim().toLowerCase(),lk=$('listKind').value;
   const hit=r=>!q||r.race.toLowerCase().includes(q)||r.results.some(x=>x.name.toLowerCase().includes(q));
@@ -592,11 +592,19 @@ $('recList').addEventListener('click',e=>{
 
 // ---- ExcelやGoogleスプレッドシートへの書き出し ----
 // 1人1行の表にする。着順が数字のときは数として入れる（表計算ソフトで並べ替えや絞り込みがしやすい）
-const SHEET_HEAD=['時期の種類','開催時期','区分','レース名','着順','名前','備考'];
+// 書き出す範囲は、戦績出力のテキストと同じ「出力する範囲」「出力する開催時期」で決める
+const SHEET_HEAD_ALL=['時期の種類','開催時期','区分','レース名','着順','名前','備考'];
+const sheetHead=()=>$('outNote').checked?SHEET_HEAD_ALL:SHEET_HEAD_ALL.slice(0,-1);
+function outputGroups(){
+  const sel=$('outPeriod').value,ok=$('outKind').value;
+  return groupsList().filter(g=>(sel==='__all'||g.period===sel)&&(ok==='__all'||g.kind===ok)).map(g=>({g,recs:recordsOf(g)})).filter(o=>o.recs.length);
+}
 function sheetRows(){
-  const rows=[];
-  listShownGroups().forEach(({g,recs})=>recs.forEach(r=>sortedResults(r.results).forEach(x=>{
-    rows.push([KIND_LABEL[g.kind],g.period,r.type,r.race,isNum(x.rank)?Number(x.rank):x.rank,x.name,x.note]);
+  const rows=[],withNote=$('outNote').checked;
+  outputGroups().forEach(({g,recs})=>recs.forEach(r=>sortedResults(r.results).forEach(x=>{
+    const row=[KIND_LABEL[g.kind],g.period,r.type,r.race,isNum(x.rank)?Number(x.rank):x.rank,x.name];
+    if(withNote)row.push(x.note);
+    rows.push(row);
   })));
   return rows;
 }
@@ -608,7 +616,7 @@ function csvCell(v){
   if(/^[=+\-@\t\r]/.test(t))t="'"+t;
   return /[",\r\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t;
 }
-function buildCsv(rows){return '﻿'+[SHEET_HEAD,...rows].map(r=>r.map(csvCell).join(',')).join('\r\n')+'\r\n'}
+function buildCsv(rows){return '\uFEFF'+[sheetHead(),...rows].map(r=>r.map(csvCell).join(',')).join('\r\n')+'\r\n'}
 // xlsx：外部のライブラリを使わずに、Excelの形式（中身はXMLをZIPにまとめたもの）を作る
 const CRC_TABLE=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC_TABLE[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
@@ -630,18 +638,18 @@ function zipStore(files){
 const xmlEsc=s=>String(s??'').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function colName(i){let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=(i-m-1)/26}return s}
 function buildXlsx(rows){
-  const all=[SHEET_HEAD,...rows],last=colName(SHEET_HEAD.length-1)+all.length;
+  const head=sheetHead(),all=[head,...rows],last=colName(head.length-1)+all.length;
   const cell=(v,ri,ci,head)=>{const ref=colName(ci)+(ri+1),st=head?' s="1"':'';
     if(typeof v==='number')return `<c r="${ref}"${st}><v>${v}</v></c>`;
     if(v===''||v==null)return head?`<c r="${ref}"${st}/>`:'';
     return `<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`};
-  const widths=[16,16,12,24,10,22,30];
+  const widths=[16,16,12,24,10,22,30].slice(0,head.length);
   const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:${last}"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${all.map((r,ri)=>`<row r="${ri+1}">${r.map((v,ci)=>cell(v,ri,ci,ri===0)).join('')}</row>`).join('')}</sheetData><autoFilter ref="A1:${last}"/></worksheet>`;
   return zipStore([
     {name:'[Content_Types].xml',text:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'},
     {name:'_rels/.rels',text:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
-    {name:'xl/workbook.xml',text:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="戦績一覧" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">\'戦績一覧\'!$A$1:$'+colName(SHEET_HEAD.length-1)+'$'+all.length+'</definedName></definedNames></workbook>'},
+    {name:'xl/workbook.xml',text:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="戦績一覧" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">\'戦績一覧\'!$A$1:$'+colName(head.length-1)+'$'+all.length+'</definedName></definedNames></workbook>'},
     {name:'xl/_rels/workbook.xml.rels',text:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'},
     {name:'xl/styles.xml',text:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Yu Gothic"/></font><font><b/><sz val="11"/><name val="Yu Gothic"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDDE6F2"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'},
     {name:'xl/worksheets/sheet1.xml',text:sheet}
@@ -649,17 +657,17 @@ function buildXlsx(rows){
 }
 function exportSheet(kind){
   const rows=sheetRows();
-  if(!rows.length)return setStatus('sheetStatus','書き出す記録がありません。一覧の絞り込みを確かめてください。',true);
+  if(!rows.length)return setStatus('sheetStatus','書き出す記録がありません。「出力する範囲」と「出力する開催時期」を確かめてください。',true);
   const name=`oriuma-results-${stamp()}.${kind}`;
   if(kind==='xlsx')downloadBlob(name,buildXlsx(rows));
   else download(name,buildCsv(rows),'text/csv;charset=utf-8');
-  const n=new Set(listShownGroups().flatMap(o=>o.recs.map(r=>r.id))).size;
+  const n=outputGroups().reduce((c,o)=>c+o.recs.length,0);
   setStatus('sheetStatus',`${n}レース・${rows.length}人分を「${name}」として書き出しました。`);
 }
 $('dlXlsx').onclick=()=>exportSheet('xlsx');
 $('dlCsv').onclick=()=>exportSheet('csv');
 
-// ---- テキスト出力 ----
+// ---- 戦績出力（テキスト） ----
 function buildText(){
   const sel=$('outPeriod').value,withNote=$('outNote').checked,withPeriod=$('outSortPeriod').checked,withType=$('outTypeHead').checked,withKind=$('outKindHead').checked,ok=$('outKind').value,title=$('outTitle').value.trim(),perLine=Math.max(1,Number($('outPerLine').value)||1);
   const gs=groupsList().filter(g=>(sel==='__all'||g.period===sel)&&(ok==='__all'||g.kind===ok));
