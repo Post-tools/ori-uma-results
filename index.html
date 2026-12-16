@@ -243,6 +243,16 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <h2>使い方ガイド</h2>
 <p class="muted">このツールは、オリウマレースシナリオの「誰が何着だったか」を、開催時期ごと・レースごとに記録して、掲示板に貼れるテキストや、ExcelやGoogleスプレッドシートで開けるファイルに出力するためのものです。</p>
 
+<details open><summary>タブの役割</summary>
+<ul>
+<li><b>記録入力:</b> 「1レースずつ手で入力する」と、スレやダイスツールの結果を貼る「まとめて取り込む」の2つがあります。</li>
+<li><b>記録一覧:</b> 保存した記録を見ます。直す・消すも、ここから行います。</li>
+<li><b>戦績出力:</b> 掲示板に貼るテキストと、ExcelやGoogleスプレッドシート用のファイルを作ります。</li>
+<li><b>設定・保存:</b> 開催時期の並び替え、名前の一括変更、マネージャーのデータの取り込み、データの保存・復元を行います。</li>
+<li><b>使い方:</b> このガイドです。</li>
+</ul>
+</details>
+
 <details open><summary>はじめに：基本の流れ</summary>
 <ol>
 <li>「<b>記録入力</b>」タブを開きます。</li>
@@ -251,10 +261,10 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <li>「着順表」に、着順と名前を入れます（備考は任意です）。行が足りなければ「＋ 行を追加」を押します。</li>
 <li>「この記録を保存」を押します。</li>
 <li>「<b>記録一覧</b>」で、保存した内容を確認できます。</li>
-<li>ダイスツールやスレの結果がテキストであるときは、1レースずつ手で入れずに、同じ「記録入力」タブの「<b>まとめて取り込む</b>」に貼り付けると、まとめて記録できます。</li>
 <li>「<b>戦績出力</b>」タブで、掲示板に貼るテキストを作り、「テキストをコピー」を押します。</li>
 <li>表にまとめたいときは、同じ「戦績出力」タブのいちばん下から、ExcelやGoogleスプレッドシート用のファイルに書き出せます。</li>
 </ol>
+<p>ダイスツールやスレの結果がテキストであるときは、1レースずつ手で入れずに、同じ「記録入力」タブの「<b>まとめて取り込む</b>」に貼り付けると、何レース分でもまとめて記録できます（下の「まとめて取り込む」を見てください）。</p>
 <p>データは、お使いの端末のブラウザの中に自動で保存されます。保存ボタンを押さなくても、記録を保存した時点で残ります。</p>
 </details>
 
@@ -324,26 +334,33 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 </ul>
 </details>
 
-<details><summary>まとめて取り込む・名前の一括変更</summary>
-<p>戦績のまとめての取り込みは「<b>記録入力</b>」タブの「まとめて取り込む」、名前の打ち間違いの直しは「<b>設定・保存</b>」タブの「名前の一括変更」で行います。</p>
+<details><summary>まとめて取り込む（スレ・ダイスツールの結果）</summary>
+<p>「<b>記録入力</b>」タブの下にある「<b>まとめて取り込む</b>」に、結果のテキストをそのまま貼り付けます。何レース分でも、まとめて貼れます。</p>
+<p>貼り付けられるもの：</p>
 <ul>
-<li><b>まとめて取り込む（記録入力タブ）:</b> スレに出したレース結果（「1着: 名前 - 総合 23pt …」や「1. 名前 (86)」の形）や、ダイスツール（掲示板投稿テンプレート作成ツール）の結果のテキストを、そのまま貼り付けて、「内容を確認する」→「この内容で取り込む」の順に押します。何レース分でも、まとめて貼れます。【】の中がレース名になり、「海外」が入っていれば海外レースになります。開催時期は「開催時期の指定がないとき」に入れます。見出しが無い結果は、確認の画面でレース名を入れます。このツールの「戦績出力」で作ったテキストを貼り戻すこともできます。「見本を入れる」で、すぐ試せます。</li>
-<li><b>名前の一括変更（設定・保存タブ）:</b> 直したい名前を選び、新しい名前を入れて「変更する」を押すと、すべての記録の名前がまとめて直ります。新しい名前がすでに記録にあるときは、1つの名前にまとまります。</li>
-<li>確認の画面で、取り込む件数、同じ記録がすでにある件数、読み取れない行（エラー）が分かります。エラーがあるときは、取り込めません。行を直してください。</li>
-<li>取り込んだ直後は、「直前の取り込みを取り消す」で元に戻せます。</li>
-<li>このツールの「戦績出力」で作ったテキストは、そのまま貼り戻せます（1行に複数人を並べた形も読み取れます）。たとえば、別の端末へ戦績を移すときや、直す前に控えを取るときに便利です。</li>
+<li><b>スレに出した結果:</b> 「1着: 名前 - 総合 23pt …」や「1. 名前 (86)」の形。【】の中がレース名になり、「海外」が入っていれば海外レースになります。</li>
+<li><b>着順・合計・着差を並べた結果:</b> 「1着 名前 (69) アタマ」の形。レース名が無くても読めます（確認の画面でレース名を入れます）。カッコの中の数字は合計ポイント、最後の「---」「同着」「ハナ」「1/2」などは着差として扱い、着差は記録しません。何レース分か続けて貼ったときは、着順が1着に戻ったところで次のレースに分けます。</li>
+<li><b>ダイスツール（掲示板投稿テンプレート作成ツール）の結果:</b> 標準・コンパクト・詳細・マークダウン・枠付きの、どの形式でも読めます。着順は、そのツールの結果をそのまま使います。</li>
+<li><b>このツールの「戦績出力」で作ったテキスト:</b> そのまま貼り戻せます（1行に複数人を並べた形も読めます）。別の端末へ戦績を移すときや、直す前に控えを取るときに便利です。</li>
 </ul>
-<p class="muted">注意：戦績出力のテキストで備考にカッコが付く形（例：「サンプル（15pt）」）は、取り込み時に、最後のカッコの中を備考として読み取ります。名前の最後に「（NPC）」のようなカッコが付く名前は、備考として扱われます。そのような名前は、「記録入力」の「1レースずつ手で入力する」から入れてください。</p>
-</details>
-
-<details><summary>ダイスツールの結果を取り込む（任意）</summary>
-<p>別の「掲示板投稿テンプレート作成ツール」で作った結果のテキストは、「記録入力」タブの「まとめて取り込む」に貼り付けます。標準・コンパクト・詳細・マークダウン・枠付きのどの形式でも読めます。何レース分でもまとめて貼れます。</p>
+<p>取り込みかた：</p>
 <ol>
 <li>開催時期を「開催時期の指定がないとき」に入れます（種類・区分も、必要なら選びます）。</li>
 <li>合計ポイントと同着判定の出目も残したいときは、「スレの結果の合計ポイント（pt）と同着判定の出目を、備考に入れる」にチェックを入れます。</li>
-<li>「内容を確認する」を押し、内容がよければ「この内容で取り込む」を押します。</li>
+<li>「内容を確認する」を押します。取り込む件数、同じ記録がすでにある件数、読み取れない行（エラー）が出ます。エラーがあるときは、行を直してください。見出しが無い結果は、ここでレース名を入れます。</li>
+<li>内容がよければ「この内容で取り込む」を押します。</li>
 </ol>
-<p>着順は、そのツールの結果をそのまま使います。ダイスツールを使わない人は、「記録入力」の「1レースずつ手で入力する」で記録できます。</p>
+<p>取り込んだ直後は、「直前の取り込みを取り消す」で元に戻せます。「見本を入れる」で、すぐ試せます。</p>
+<p class="muted">注意：戦績出力のテキストで備考にカッコが付く形（例：「サンプル（15pt）」）は、取り込み時に、最後のカッコの中を備考として読み取ります。名前の最後に「（NPC）」のようなカッコが付く名前は、備考として扱われます。そのような名前は、「1レースずつ手で入力する」から入れてください。</p>
+</details>
+
+<details><summary>名前の一括変更（打ち間違いを直す）</summary>
+<ol>
+<li>「<b>設定・保存</b>」タブの「名前の一括変更」を開きます。</li>
+<li>「直したい名前」を選びます（名前の横に、その名前が入っている記録の件数が出ます）。</li>
+<li>「新しい名前」を入れて、「変更する」を押します。</li>
+</ol>
+<p>すべての記録の名前が、まとめて直ります。新しい名前がすでに記録にあるときは、2つが1つの名前にまとまります。開催時期の名前を直すときは、同じタブの「開催時期の並び順・開催時期名の変更」を使います。</p>
 </details>
 
 <details><summary>マネージャーとの連携（任意）</summary>
@@ -371,6 +388,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <details><summary>困ったとき</summary>
 <ul>
 <li><b>記録が消えた:</b> 別のブラウザや、別の端末、シークレットウィンドウで開くと、保存した記録は見えません。以前使っていたブラウザで開き直してください。</li>
+<li><b>名前を打ち間違えた:</b> 「設定・保存」タブの「名前の一括変更」で、すべての記録の名前をまとめて直せます。</li>
 <li><b>名前の候補が出ない:</b> 過去の記録に出てきた名前と、取り込んだマネージャーのキャラクター名が、候補になります。初めて出る名前は、そのまま手で入れてください。</li>
 <li><b>一括取り込みが「エラー」になる:</b> 確認の画面に、何行目が読み取れないか出ます。開催時期が分からないときは、「開催時期の指定がないとき」に入れてください。戦績出力のテキストを貼ったときは、「■レース名」の前に着順が書かれていないかも確認してください。</li>
 <li><b>「書き出す記録がありません」と出る:</b> 「戦績出力」タブの「出力する範囲」と「出力する開催時期」に合う記録がありません。「すべて」を選び直してください。</li>
@@ -968,6 +986,9 @@ function parseBulkResults(text,def){
   let period=(def.period||'').trim(),kind=def.kind,type=def.type,cur=null;
   const lines=text.replace(/\r/g,'').split('\n');
   const threadRankRe=/^[\s┃│|　🥇🥈🥉]*([0-9０-９]+)\s*(?:着|位)(タイ|T)?\s*[:：]\s*(.+)$/u;
+  // 「1着 名前 (69) アタマ」の形（合計ポイントと着差。着差は「---」「同着」「ハナ」「1 1/4」など）
+  const chakusaRe=/^([0-9０-９]+)\s*(?:着|位)[\s　]+(.+?)[\s　]*[（(]\s*(-?[0-9０-９]+)\s*(?:pt)?\s*[）)][\s　]*([-－ー―]{2,}|同着|ハナ|アタマ|クビ|大差|[0-9０-９]+(?:[\s　]+[0-9０-９]+\s*[\/／]\s*[0-9０-９]+)?(?:\s*馬身)?|[0-9０-９]+\s*[\/／]\s*[0-9０-９]+(?:\s*馬身)?)$/u;
+  const z2h=t=>t.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
   const nextLine=i=>{for(let k=i+1;k<lines.length;k++){const t=lines[k].trim();if(t)return t}return ''};
   const isSep=t=>/^[-－ー─━=＝_]{3,}$/.test(t);
   let threadCur=false;
@@ -978,19 +999,27 @@ function parseBulkResults(text,def){
     let m;
     if(isSep(line))return;
     // スレの結果の見出し：🏆付き、または次の行が区切り線か「1着:」の行
-    if(line.includes('🏆')||(/^【/.test(line)&&(isSep(nextLine(i))||threadRankRe.test(nextLine(i))||/^[0-9０-９]+\s*[.．]/.test(nextLine(i))||!/】$/.test(line)))){
+    if(line.includes('🏆')||(/^【/.test(line)&&(isSep(nextLine(i))||threadRankRe.test(nextLine(i))||chakusaRe.test(nextLine(i))||/^[0-9０-９]+\s*[.．]/.test(nextLine(i))||!/】$/.test(line)))){
       const h=threadRaceTitle(line);
       if(!h.race){errors.push(`${no}行目：レース名が読み取れません。`);cur=null;return}
       if(!period){errors.push(`${no}行目：「${h.race}」の開催時期が分かりません（「開催時期の指定がないとき」を入れてください）。`);cur=null;threadCur='skip';return}
       cur={period,race:h.race,type:h.overseas?'海外レース':type,kind,results:[],line:no};recs.push(cur);threadCur=true;return;
     }
+    let chakusa=false;
+    if((m=line.match(chakusaRe))){
+      chakusa=true;m=[line,m[1],'',`${m[2]} - 総合 ${z2h(m[3])}pt`];
+    }
     // 「1. 名前 (86)」の形（番号＋点＋名前、かっこの中が数字なら合計ポイント）
-    if(!m&&(m=line.match(/^([0-9０-９]+)\s*[.．]\s*(.+?)\s*[（(]\s*(-?[0-9０-９]+)\s*(?:pt)?\s*[）)]\s*$/u))){
+    else if(!m&&(m=line.match(/^([0-9０-９]+)\s*[.．]\s*(.+?)\s*[（(]\s*(-?[0-9０-９]+)\s*(?:pt)?\s*[）)]\s*$/u))){
       m=[line,m[1],'',`${m[2]} - 総合 ${m[3].replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0))}pt`];
     }else if(!m&&(m=line.match(/^([0-9０-９]+)\s*[.．]\s+(.+)$/u))){m=[line,m[1],'',m[2]]}
     else if(!m)m=line.match(threadRankRe);
     if(m){
       if(threadCur==='skip')return;
+      // ■のレースのすぐ下に「1着 名前 (69) アタマ」の形が続くときは、そのレースに入れる
+      if(chakusa&&cur&&cur.square&&!threadCur&&!cur.results.length)threadCur=true;
+      // レース名の無い結果が続けて貼られたとき：着順が前の行より小さくなったら、次のレースとして分ける
+      if(chakusa&&cur&&threadCur&&cur.needsName&&cur.results.length&&Number(z2h(m[1]))<Number(cur.results[cur.results.length-1].rank))threadCur=false;
       if(!cur||!threadCur){
         if(!period){errors.push(`${no}行目：レース名の無い結果の開催時期が分かりません（「開催時期の指定がないとき」を入れてください）。`);return}
         cur={period,race:'',type,kind,results:[],line:no,needsName:true};recs.push(cur);threadCur=true;
@@ -1006,7 +1035,7 @@ function parseBulkResults(text,def){
     }
     // 記号の無いレース名の行（「・JBCスプリント」など）：次の行が「1着:」「1.」の形なら見出しとして読む
     {const nx=nextLine(i);
-     if(!/^[◆▼■【]/.test(line)&&(threadRankRe.test(nx)||/^[0-9０-９]+\s*[.．]/.test(nx))){
+     if(!/^[◆▼■【]/.test(line)&&(threadRankRe.test(nx)||chakusaRe.test(nx)||/^[0-9０-９]+\s*[.．]/.test(nx))){
       const h=threadRaceTitle(line.replace(/^[・●○◎◇★☆＊*\-－]+\s*/u,''));
       if(!h.race){errors.push(`${no}行目：レース名が読み取れません。`);cur=null;return}
       if(!period){errors.push(`${no}行目：「${h.race}」の開催時期が分かりません（「開催時期の指定がないとき」を入れてください）。`);cur=null;threadCur='skip';return}
@@ -1029,7 +1058,7 @@ function parseBulkResults(text,def){
       const race=line.slice(1).trim();
       if(!race){errors.push(`${no}行目：レース名が空です。`);cur=null;return}
       if(!period){errors.push(`${no}行目：「${race}」の開催時期が分かりません（前の行に【開催時期】を書くか、「開催時期の指定がないとき」を入れてください）。`);cur=null;return}
-      cur={period,race,type,kind,results:[],line:no};recs.push(cur);return;
+      cur={period,race,type,kind,results:[],line:no,square:true};recs.push(cur);return;
     }
     if(!cur||cur.needsName){errors.push(`${no}行目：「${line}」の前に、レース名（■）がありません。`);return}
     // 1行に複数人が並んだ行（「1着　A／2着　B／3着　C」）は、カッコの外の「／」で分ける
