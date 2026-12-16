@@ -37,6 +37,9 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .rec b{font-size:15px}
 .pill{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--btn);font-size:12px;font-weight:normal}
 .rec ol{margin:4px 0 6px;padding-left:0;list-style:none;font-size:14px}
+/* 6人以上のレースは、着順と名前の組を横に並べて、画面の幅で折り返す（5人までは縦に1人ずつ） */
+.rec ol.wrap{display:flex;flex-wrap:wrap;gap:4px 6px}
+.rec ol.wrap li{padding:1px 8px;border:1px solid var(--rec-border);border-radius:6px;background:var(--card);max-width:100%;overflow-wrap:anywhere}
 .status{margin-top:8px;font-size:13px;color:var(--ok);min-height:1.3em}
 .status.err{color:var(--err)}
 .editing{outline:3px solid #f0b429}
@@ -152,6 +155,8 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <label><input id="outTypeHead" type="checkbox"> 区分（対象レース／対象外レース／海外レース）の見出しを付ける</label>
 <label><input id="outKindHead" type="checkbox"> 時期の種類（プレ・オープニング／本編）の見出しを付ける</label>
 <label><input id="outSortPeriod" type="checkbox" checked> 開催時期の見出しを付ける</label>
+<label for="outPerLine">出走が6人以上のレースで、1行に並べる人数（5人までのレースは、いつも1行に1人）</label>
+<select id="outPerLine" style="max-width:320px"><option value="1">1人（縦に並べる）</option><option value="2">2人</option><option value="3">3人</option><option value="4">4人</option><option value="5">5人</option></select>
 <textarea id="outText" readonly></textarea>
 <div class="actions">
 <button id="copyText" class="primary" type="button">テキストをコピー</button>
@@ -283,6 +288,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <li>「記録一覧」で、記録ごとの「編集」を押すと、「記録入力」タブに内容が出ます。直して「変更を保存」を押します。</li>
 <li>「削除」は、確認のあとで消えます。元に戻せないので、大事なデータは先にJSONで保存しておくと安心です。</li>
 <li>一覧が長いときは、開催時期や種類で絞り込んだり、名前・レース名で探したりできます。</li>
+<li>出走が5人までのレースは、着順が縦に1人ずつ並びます。6人以上のレースは、着順と名前を横に並べて、画面の幅で折り返します。</li>
 </ul>
 </details>
 
@@ -291,6 +297,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <li>「出力する範囲」で、すべて／プレ・オープニングのみ／本編のみ を選べます。</li>
 <li>開催時期を1つだけ選んで出力することもできます。</li>
 <li>見出し（タイトル）、備考、開催時期の見出し、区分の見出し、種類の見出しは、チェックで入れたり外したりできます。</li>
+<li>出走が6人以上のレースは、「1行に並べる人数」で、1行に何人ずつ並べるかを選べます（例：「1着　名前／2着　名前／3着　名前」）。5人までのレースは、いつも1行に1人です。選んだ人数は、次に開いたときも残ります。</li>
 <li>「テキストをコピー」で貼り付け用にコピーできます。「.txt でダウンロード」でファイルにもできます。</li>
 </ul>
 <p>出力の例：</p>
@@ -316,7 +323,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <li><b>モブ:</b> 「海外ウマ娘A」「名も無きウマ娘Ｂ」のように、「ウマ娘」とA、B…（全角でも半角でも）で終わる名前はモブとして扱います。記録には残りますが、登録者には追加されず、「登録者にいない名前」の案内にも出ません。</li>
 <li>確認の画面で、取り込む件数、同じ記録がすでにある件数、読み取れない行（エラー）が分かります。エラーがあるときは、取り込めません。行を直してください。</li>
 <li>取り込んだ直後は、「直前の取り込みを取り消す」で元に戻せます。</li>
-<li>このツールの「テキスト出力」の内容は、そのまま貼り戻せます。たとえば、別の端末へ戦績を移すときや、直す前に控えを取るときに便利です。</li>
+<li>このツールの「テキスト出力」の内容は、そのまま貼り戻せます（1行に複数人を並べた形も読み取れます）。たとえば、別の端末へ戦績を移すときや、直す前に控えを取るときに便利です。</li>
 </ul>
 <p class="muted">注意：テキスト出力の備考にカッコが付く形（例：「サンプル（15pt）」）は、取り込み時に、最後のカッコの中を備考として読み取ります。名前の最後に「（NPC）」のようなカッコが付く名前は、備考として扱われます。そのような名前は、「記録入力」から入れてください。</p>
 </details>
@@ -425,6 +432,10 @@ function sortedResults(list){
 }
 
 const KIND_LABEL={pre:'プレ・オープニング',main:'本編'};
+// この人数以上のレースは、記録一覧で名前を横に並べて折り返し、テキスト出力でも1行に複数人を並べる
+const WRAP_FROM=6;
+// テキスト出力で、1行に並べた人の区切り（一括取り込みでも、この区切りで読み分ける）
+const ROW_SEP='／';
 // 記録の種類：pre=プレ・オープニングで決まった記録／main=本編。開催時期の名前では区別せず、記録ごとに持ちます。
 // 同じ名前の開催時期が、プレ・オープニングと本編の両方にあっても、別々にまとまります。
 // 並び順：プレ・オープニングが先、そのあとに本編。同じ種類の中は、設定した開催時期の順です。
@@ -520,7 +531,7 @@ function drawList(){
   all.filter(g=>sel.value==='__all'||g.period===sel.value).forEach(g=>{
     const recs=recordsOf(g).filter(hit);if(!recs.length)return;total+=recs.length;
     html+=`<details class="period-group" open><summary>${esc(g.period)}　<span class="pill">${KIND_LABEL[g.kind]}</span>　<span class="muted">（${recs.length}件）</span></summary>${recs.map(r=>`<div class="rec"><b>${esc(r.race)}</b> <span class="muted">［${esc(r.type)}］</span>
-<ol>${sortedResults(r.results).map(x=>`<li>${esc(rankLabel(x.rank))}　${esc(x.name)}${x.note?`<span class="muted">　（${esc(x.note)}）</span>`:''}</li>`).join('')}</ol>
+<ol${r.results.length>=WRAP_FROM?' class="wrap"':''}>${sortedResults(r.results).map(x=>`<li>${esc(rankLabel(x.rank))}　${esc(x.name)}${x.note?`<span class="muted">　（${esc(x.note)}）</span>`:''}</li>`).join('')}</ol>
 <button class="small" data-edit="${esc(r.id)}">編集</button> <button class="small danger" data-rm="${esc(r.id)}">削除</button></div>`).join('')}</details>`;
   });
   $('recList').innerHTML=html||'<p class="muted">条件に合う記録はありません。</p>';
@@ -552,7 +563,7 @@ $('recList').addEventListener('click',e=>{
 
 // ---- テキスト出力 ----
 function buildText(){
-  const sel=$('outPeriod').value,withNote=$('outNote').checked,withPeriod=$('outSortPeriod').checked,withType=$('outTypeHead').checked,withKind=$('outKindHead').checked,ok=$('outKind').value,title=$('outTitle').value.trim();
+  const sel=$('outPeriod').value,withNote=$('outNote').checked,withPeriod=$('outSortPeriod').checked,withType=$('outTypeHead').checked,withKind=$('outKindHead').checked,ok=$('outKind').value,title=$('outTitle').value.trim(),perLine=Math.max(1,Number($('outPerLine').value)||1);
   const gs=groupsList().filter(g=>(sel==='__all'||g.period===sel)&&(ok==='__all'||g.kind===ok));
   const out=[];
   if(title)out.push(title,'');
@@ -564,7 +575,9 @@ function buildText(){
     recordsOf(g).forEach(r=>{
       if(withType&&r.type!==lastType){out.push(`▼${r.type}`);lastType=r.type}
       out.push(`■${r.race}`);
-      sortedResults(r.results).forEach(x=>out.push(`${rankLabel(x.rank)}　${x.name}${withNote&&x.note?`（${x.note}）`:''}`));
+      const items=sortedResults(r.results).map(x=>`${rankLabel(x.rank)}　${x.name}${withNote&&x.note?`（${x.note}）`:''}`);
+      const per=r.results.length>=WRAP_FROM?perLine:1;
+      for(let k=0;k<items.length;k+=per)out.push(items.slice(k,k+per).join(ROW_SEP));
       out.push('');
     });
   });
@@ -578,7 +591,11 @@ function drawOutput(){
   $('outPeriod').value=names.includes(cur)||cur==='__all'?cur:'__all';
   $('outText').value=buildText();
 }
-['outPeriod','outTitle','outNote','outSortPeriod','outTypeHead','outKindHead'].forEach(id=>$(id).addEventListener('input',()=>{$('outText').value=buildText()}));
+// 1行に並べる人数は、ブラウザに覚えておく（戦績のデータとは別の保存名）
+const PERLINEKEY='oriuma_results_out_per_line';
+try{const v=localStorage.getItem(PERLINEKEY);if(v&&[...$('outPerLine').options].some(o=>o.value===v))$('outPerLine').value=v;else $('outPerLine').value='3'}catch{$('outPerLine').value='3'}
+$('outPerLine').addEventListener('change',()=>{try{localStorage.setItem(PERLINEKEY,$('outPerLine').value)}catch{}});
+['outPeriod','outTitle','outNote','outSortPeriod','outTypeHead','outKindHead','outPerLine'].forEach(id=>$(id).addEventListener('input',()=>{$('outText').value=buildText()}));
 $('outKind').addEventListener('change',drawOutput);
 $('copyText').onclick=async()=>{
   const t=$('outText').value;if(!t)return setStatus('outStatus','出力するテキストがありません。',true);
@@ -897,6 +914,17 @@ function threadRaceTitle(line){
   if(g&&/(海外|[GＧ][ⅠⅡⅢIＩ1-3１-３]|Jpn|ＪＰＮ|OP|ＯＰ|L$|Ｌ$|重賞|オープン|リステッド)/i.test(g[2]))t=g[1].trim();
   return {race:t,overseas};
 }
+// カッコ（備考）の外にある「／」で、1行を人ごとに分ける
+function splitRowLine(line){
+  const out=[];let depth=0,buf='';
+  for(const c of line){
+    if(c==='（'||c==='(')depth++;else if((c==='）'||c===')')&&depth>0)depth--;
+    if(c===ROW_SEP&&depth===0){out.push(buf.trim());buf='';continue}
+    buf+=c;
+  }
+  out.push(buf.trim());
+  return out.filter(Boolean);
+}
 function parseBulkResults(text,def){
   const recs=[],errors=[],warns=[];
   let period=(def.period||'').trim(),kind=def.kind,type=def.type,cur=null;
@@ -966,6 +994,12 @@ function parseBulkResults(text,def){
       cur={period,race,type,kind,results:[],line:no};recs.push(cur);return;
     }
     if(!cur||cur.needsName){errors.push(`${no}行目：「${line}」の前に、レース名（■）がありません。`);return}
+    // 1行に複数人が並んだ行（「1着　A／2着　B／3着　C」）は、カッコの外の「／」で分ける
+    const parts=splitRowLine(line);
+    if(parts.length>1&&parts.every(t=>/^[^\s　]+[\s　]+\S/.test(t))){parts.forEach(t=>readRankName(t,no));return}
+    readRankName(line,no);
+  });
+  function readRankName(line,no){
     const mm=line.match(/^([^\s　]+)[\s　]+(.+)$/);
     if(!mm){errors.push(`${no}行目：「${line}」は「着順　名前」の形ではありません。`);return}
     const rank=toRank(mm[1]);let rest=mm[2].trim(),note='';
@@ -976,7 +1010,7 @@ function parseBulkResults(text,def){
     }
     if(!rest){errors.push(`${no}行目：名前が読み取れません。`);return}
     cur.results.push({rank,name:rest,note});
-  });
+  }
   const empty=recs.filter(r=>!r.results.length);
   empty.forEach(r=>warns.push(`${r.line}行目：「${r.period}／${r.race}」に着順の行がありません（取り込みません）。`));
   return {recs:recs.filter(r=>r.results.length),errors,warns};
