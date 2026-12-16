@@ -55,9 +55,7 @@ details summary{cursor:pointer;font-weight:bold}
 #tabs button[aria-selected=true]{background:var(--primary);color:var(--primary-text);font-weight:bold}
 details.period-group{border-top:2px solid var(--accent);margin-top:12px;padding-top:6px}
 details.period-group>summary{font-size:16px;font-weight:bold;cursor:pointer;padding:2px 0}
-.agg-table{border-collapse:collapse;width:100%;margin-top:8px;font-size:14px}
-.agg-table th{text-align:left;padding:4px 6px;background:var(--thead)}
-.agg-table td{padding:4px 6px;border-top:1px solid var(--tborder)}
+button.linkish{background:none;padding:0;color:var(--primary);text-decoration:underline;font-size:inherit}
 @media(max-width:600px){#tabs{position:static}}
 .warn{color:var(--warn)}
 .member-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:4px 0;border-top:1px solid var(--tborder)}
@@ -127,16 +125,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 </section>
 
 <section data-tab="input">
-<p class="muted" style="margin:0 0 8px">着順は、上の「着順表」に<b>手で入力するだけでも</b>記録できます。次の「ダイスツールの結果の取り込み」は、使いたい人だけが使う補助です（使わなくて構いません）。</p>
-<details id="aggBox"><summary style="font-size:17px;font-weight:bold;margin-bottom:6px;cursor:pointer">任意：ダイスツールの結果を取り込む</summary>
-<p class="muted">別のダイスツール（掲示板投稿テンプレート作成ツール）を使った人向けです。そのツールで作った「結果のテキスト」を、そのまま貼り付けます。着順は、そのツールの結果をそのまま使います（このツールでは計算し直しません）。標準・コンパクト・詳細・マークダウン・枠付きの、どの形式でも読み取れます。複数のレースが入っていても大丈夫です。</p>
-<textarea id="aggInput" style="min-height:130px" placeholder="例&#10;🏆 【東京ダービー】 結果&#10;---------------------&#10;1着: サンコウニシテネ - 総合 15pt (Sec1: 15)&#10;2着: 名も無きウマ娘B - 総合 14pt (Sec1: 14)"></textarea>
-<label><input id="aggNote" type="checkbox" checked> 合計ポイント（pt）と同着判定の出目を、備考に入れる</label>
-<div class="actions"><button id="aggRun" class="primary" type="button">読み取る</button><button id="aggApply" type="button" disabled>この結果を着順表に入れる</button></div>
-<div id="aggRaceBox" style="display:none"><label for="aggRace">取り込むレース</label><select id="aggRace"></select></div>
-<div id="aggResult"></div>
-<div id="aggStatus" class="status"></div>
-</details>
+<p class="muted" style="margin:0">ダイスツール（掲示板投稿テンプレート作成ツール）の結果のテキストは、「一括設定」タブの「戦績の一括取り込み」に貼り付けると取り込めます。 <button type="button" class="linkish" id="goBulk">一括設定を開く</button></p>
 </section>
 <section data-tab="list">
 <h2>記録の一覧</h2>
@@ -194,7 +183,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <section data-tab="bulk">
 <h2>戦績の一括取り込み</h2>
 <p class="muted">戦績を、テキストでまとめて取り込みます。<b>スレに出したレース結果を、そのまま貼り付けられます。</b>書き直す必要はありません。何レース分でも、まとめて貼れます。取り込む前に、内容を確認できます。取り込んだ直後なら、取り消せます。</p>
-<p class="muted" style="margin-bottom:2px"><b>貼り付けられる形1：スレに出した結果（そのまま）</b></p>
+<p class="muted" style="margin-bottom:2px"><b>貼り付けられる形1：スレに出した結果（そのまま）</b>　ダイスツール（掲示板投稿テンプレート作成ツール）の結果は、標準・コンパクト・詳細・マークダウン・枠付きのどの形式でも読めます。</p>
 <pre class="sample">🏆 【モーリス・ド・ゲスト賞（海外ＧⅠ）】   ← 【】の中がレース名。「海外」が入っていれば海外レース
 ---------------------
 1着: 海外ウマ娘A - 総合 23pt (Sec1: 23)
@@ -267,6 +256,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <li>「着順表」に、着順と名前を入れます（備考は任意です）。行が足りなければ「＋ 行を追加」を押します。</li>
 <li>「この記録を保存」を押します。</li>
 <li>「<b>記録一覧</b>」で、保存した内容を確認できます。</li>
+<li>ダイスツールやスレの結果がテキストであるときは、1レースずつ手で入れずに、「<b>一括設定</b>」タブの「戦績の一括取り込み」に貼り付けると、まとめて記録できます。</li>
 <li>「<b>戦績出力</b>」タブで、掲示板に貼るテキストを作り、「テキストをコピー」を押します。</li>
 <li>表にまとめたいときは、同じ「戦績出力」タブのいちばん下から、ExcelやGoogleスプレッドシート用のファイルに書き出せます。</li>
 </ol>
@@ -343,7 +333,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <p>「<b>一括設定</b>」タブで、登録者と戦績を、まとめて入れられます。</p>
 <ul>
 <li><b>登録者の一括登録:</b> 名前を1行に1人で貼り付けて、「登録する」を押します。登録した名前は、記録入力の名前の候補に出ます。名前を変えると、記録の中の名前も一緒に直ります。</li>
-<li><b>戦績の一括取り込み:</b> スレに出したレース結果（「1着: 名前 - 総合 23pt …」や「1. 名前 (86)」の形）を、そのまま貼り付けて、「内容を確認する」→「この内容で取り込む」の順に押します。何レース分でも、まとめて貼れます。【】の中がレース名になり、「海外」が入っていれば海外レースになります。開催時期は「開催時期の指定がないとき」に入れます。見出しが無い結果は、確認の画面でレース名を入れます。このツールの「戦績出力」で作ったテキストを貼り戻すこともできます。「見本を入れる」で、すぐ試せます。</li>
+<li><b>戦績の一括取り込み:</b> スレに出したレース結果（「1着: 名前 - 総合 23pt …」や「1. 名前 (86)」の形）や、ダイスツール（掲示板投稿テンプレート作成ツール）の結果のテキストを、そのまま貼り付けて、「内容を確認する」→「この内容で取り込む」の順に押します。何レース分でも、まとめて貼れます。【】の中がレース名になり、「海外」が入っていれば海外レースになります。開催時期は「開催時期の指定がないとき」に入れます。見出しが無い結果は、確認の画面でレース名を入れます。このツールの「戦績出力」で作ったテキストを貼り戻すこともできます。「見本を入れる」で、すぐ試せます。</li>
 <li><b>モブ:</b> 「海外ウマ娘A」「名も無きウマ娘Ｂ」のように、「ウマ娘」とA、B…（全角でも半角でも）で終わる名前はモブとして扱います。記録には残りますが、登録者には追加されず、「登録者にいない名前」の案内にも出ません。</li>
 <li>確認の画面で、取り込む件数、同じ記録がすでにある件数、読み取れない行（エラー）が分かります。エラーがあるときは、取り込めません。行を直してください。</li>
 <li>取り込んだ直後は、「直前の取り込みを取り消す」で元に戻せます。</li>
@@ -353,7 +343,13 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 </details>
 
 <details><summary>ダイスツールの結果を取り込む（任意）</summary>
-<p>別の「掲示板投稿テンプレート作成ツール」で作った結果のテキストを、「記録入力」タブの「任意：ダイスツールの結果を取り込む」に貼り付けて、「読み取る」を押します。着順は、そのツールの結果をそのまま使います。内容を確認して、「この結果を着順表に入れる」を押し、開催時期と種類を入れて保存します。ダイスツールを使わない人は、手入力で記録できます。</p>
+<p>別の「掲示板投稿テンプレート作成ツール」で作った結果のテキストは、「一括設定」タブの「戦績の一括取り込み」に貼り付けます。標準・コンパクト・詳細・マークダウン・枠付きのどの形式でも読めます。何レース分でもまとめて貼れます。</p>
+<ol>
+<li>開催時期を「開催時期の指定がないとき」に入れます（種類・区分も、必要なら選びます）。</li>
+<li>合計ポイントと同着判定の出目も残したいときは、「スレの結果の合計ポイント（pt）と同着判定の出目を、備考に入れる」にチェックを入れます。</li>
+<li>「内容を確認する」を押し、内容がよければ「この内容で取り込む」を押します。</li>
+</ol>
+<p>着順は、そのツールの結果をそのまま使います。ダイスツールを使わない人は、「記録入力」で手入力して記録できます。</p>
 </details>
 
 <details><summary>マネージャーとの連携（任意）</summary>
@@ -846,88 +842,8 @@ function showTab(name){
   window.scrollTo(0,0);
 }
 document.querySelectorAll('[data-tabbtn]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tabbtn)));
+$('goBulk').onclick=()=>{showTab('bulk');$('bulkText').scrollIntoView({behavior:'smooth',block:'center'})};
 
-// ---- ダイスツール（掲示板投稿テンプレート作成ツール）の結果テキストの取り込み ----
-// 対応する形式：標準／コンパクト／詳細／マークダウン／枠付き。順位は「〇着」「〇位」、同着は「タイ」「T」。
-let aggLast=null;
-function parseAggregator(text){
-  const races=[];let cur=null;
-  const start=name=>{cur={race:name,rows:[]};races.push(cur)};
-  const rankRe=/^[\s┃│|　🥇🥈🥉]*(\d+)\s*(?:位|着)(タイ|T)?\s*[:：]?\s*(.*)$/u;
-  const detRe=/^【\s*(\d+)\s*(?:位|着)(タイ|T)?\s*】\s*(.*)$/u;
-  const headRe=/【([^】]+)】\s*(?:最終結果|途中経過[（(][^）)]*[）)]|結果)\s*$/u;
-  const headBr=/^[\s┃│]*🏆\s*(.*?)\s*(?:最終結果|途中経過[（(][^）)]*[）)]|結果)\s*$/u;
-  const tieRe=/(?:同着判定\s*)?1D5\s*[:：]\s*(\d+)|同着\s*[:：]\s*(\d+)/i;
-  const lines=text.split(/\r?\n/);
-  let pend=null;
-  const ensure=()=>{if(!cur)start('')};
-  const push=(rank,tie,name,pts,rest)=>{ensure();const m=rest.match(tieRe);cur.rows.push({rank:Number(rank),tie:!!tie,name:name.trim(),pts:pts===null?null:Number(pts),tieRoll:m?Number(m[1]||m[2]):null})};
-  for(let raw of lines){
-    const line=raw.trim();if(!line)continue;
-    let m;
-    // 詳細形式の「総合計」行（直前の【1着】行の続き）
-    if(pend&&(m=line.match(/総合計\s*[:：]\s*(-?\d+)\s*pt/))){pend.pts=Number(m[1]);continue}
-    if((m=line.match(headRe))){let name=m[1];const hb=line.match(/🏆\s*(.*)$/u);start(name.trim());pend=null;continue}
-    if((m=line.match(headBr))&&line.includes('🏆')){let name=m[1].trim();if(name==='ダイスレース')name='';start(name);pend=null;continue}
-    if((m=line.match(/^\*\*(.+)\*\*$/))){start(m[1].trim());pend=null;continue}
-    // マークダウンの表の行
-    if(line.startsWith('|')){
-      const cells=line.replace(/^\|/,'').replace(/\|$/,'').split('|').map(x=>x.trim());
-      const rm=(cells[0]||'').match(/^(\d+)\s*(?:位|着)(タイ|T)?$/u);
-      if(rm){
-        const nameCell=(cells[1]||'').replace(/<small>.*?<\/small>/g,' ').replace(/\*\*/g,'').trim();
-        const total=cells[cells.length-1].replace(/\*\*/g,'').match(/-?\d+/);
-        const tr=(cells[1]||'').match(tieRe);
-        ensure();cur.rows.push({rank:Number(rm[1]),tie:!!rm[2],name:nameCell,pts:total?Number(total[0]):null,tieRoll:tr?Number(tr[1]||tr[2]):null});
-      }
-      continue;
-    }
-    if((m=line.match(detRe))){
-      const rest=m[3];const name=rest.replace(/[（(]同着判定[^）)]*[）)]\s*$/,'').trim();
-      push(m[1],m[2],name,null,rest);pend=cur.rows[cur.rows.length-1];continue;
-    }
-    if((m=line.match(rankRe))){
-      const rest=m[3];let name=rest,pts=null,mm;
-      if((mm=rest.match(/^(.*?)\s+-\s+総合\s*(-?\d+)\s*pt/)))[name,pts]=[mm[1],mm[2]];
-      else if((mm=rest.match(/^(.*?)\s+[:：]\s*(-?\d+)\s*pt/)))[name,pts]=[mm[1],mm[2]];
-      else if((mm=rest.match(/^(.*?)\s+(-?\d+)\s*pt\b/)))[name,pts]=[mm[1],mm[2]];
-      if(!name.trim())continue;
-      push(m[1],m[2],name,pts,rest);pend=null;continue;
-    }
-  }
-  return races.filter(r=>r.rows.length);
-}
-function aggRender(){
-  const idx=Number($('aggRace').value||0),r=aggLast[idx];
-  const esc2=esc;
-  $('aggResult').innerHTML='<table class="agg-table"><tr><th>着順</th><th>名前</th><th>合計pt</th><th>同着判定</th></tr>'+
-    r.rows.map(x=>`<tr><td>${x.rank}着${x.tie?'（同着）':''}</td><td>${esc2(x.name)}</td><td>${x.pts===null?'—':x.pts}</td><td>${x.tieRoll===null?'—':'1D5: '+x.tieRoll}</td></tr>`).join('')+'</table>';
-}
-$('aggRun').onclick=()=>{
-  const text=$('aggInput').value;
-  if(!text.trim()){aggLast=null;$('aggApply').disabled=true;return setStatus('aggStatus','結果のテキストを貼り付けてください。',true)}
-  const races=parseAggregator(text);
-  if(!races.length){aggLast=null;$('aggApply').disabled=true;$('aggResult').innerHTML='';$('aggRaceBox').style.display='none';return setStatus('aggStatus','着順の行が見つかりませんでした。「1着: 名前 - 総合 15pt …」のような形のテキストを、そのまま貼り付けてください。',true)}
-  aggLast=races;
-  $('aggRace').innerHTML=races.map((r,i)=>`<option value="${i}">${esc(r.race||'（レース名なし）')}（${r.rows.length}名）</option>`).join('');
-  $('aggRaceBox').style.display=races.length>1?'':'none';
-  aggRender();$('aggApply').disabled=false;
-  setStatus('aggStatus',races.length>1?`${races.length}件のレースが見つかりました。取り込むレースを選んでください。`:'読み取りました。内容を確認して「この結果を着順表に入れる」を押してください。');
-};
-$('aggRace').addEventListener('change',aggRender);
-$('aggApply').onclick=()=>{
-  if(!aggLast)return;
-  const r=aggLast[Number($('aggRace').value||0)];
-  if(rowsData.some(x=>x.name.trim())&&!confirm('いま着順表に入っている内容を、この結果で置き換えます。よろしいですか？'))return;
-  const withNote=$('aggNote').checked;
-  rowsData=r.rows.map(x=>({rank:String(x.rank),name:x.name,note:withNote?[x.pts===null?'':`${x.pts}pt`,x.tieRoll===null?'':`同着判定1D5:${x.tieRoll}`].filter(Boolean).join('／'):''}));
-  drawRows();
-  let msg='着順表に入れました。';
-  if(r.race){if(!$('race').value.trim()){$('race').value=r.race;msg+=`レース名「${r.race}」も入れました。`}else if($('race').value.trim()!==r.race)msg+=`（読み取ったレース名は「${r.race}」ですが、入力済みのレース名はそのままです。）`}
-  msg+='開催時期・種類を確認して、「この記録を保存」を押してください。';
-  setStatus('aggStatus',msg);
-  $('period').scrollIntoView({behavior:'smooth',block:'center'});
-};
 
 // ---- 登録者 ----
 // モブ：「◯◯ウマ娘A」「◯◯ウマ娘Ｂ」のように「ウマ娘」＋英字1文字（全角・半角）で終わる名前
@@ -1035,7 +951,52 @@ function splitRowLine(line){
   out.push(buf.trim());
   return out.filter(Boolean);
 }
+// ダイスツール（掲示板投稿テンプレート作成ツール）の結果テキストを、一括取り込みが読める「1位: 名前 23pt (1D5:4)」の形にそろえる。
+// 対応：コンパクト／詳細／マークダウン／枠付き（標準はそのまま読める）。行の数は変えない（エラーの行番号がずれないように）。
+function normalizeDiceToolText(text){
+  const lines=text.replace(/\r/g,'').split('\n');
+  const SEP='---';
+  let dice=false;
+  const fmt=(rank,tie,name,pts,roll)=>`${rank}位${tie?'タイ':''}: ${name.trim()}${pts!=null?` ${pts}pt`:''}${roll!=null?` (1D5:${roll})`:''}`;
+  const rollOf=t=>{const m=t.match(/(?:同着判定\s*)?1D5\s*[:：]\s*(\d+)|同着\s*[:：]\s*(\d+)/i);return m?Number(m[1]||m[2]):null};
+  return lines.map((raw,i)=>{
+    let line=raw.trim(),m;
+    if(!line)return raw;
+    // 枠付き形式の線
+    if(/^[┏┣┗][━─]/.test(line)){dice=true;return SEP}
+    // 枠付き形式の行頭の「┃」
+    if(/^[┃│]/.test(line))line=line.replace(/^[┃│]\s*/,'');
+    if(line.includes('🏆')){dice=true;return line}
+    // マークダウン形式の見出し「**レース名**」
+    if((m=line.match(/^\*\*(.+)\*\*$/))){dice=true;return `🏆 【${m[1].trim()}】 結果`}
+    if(/^[◆▼■]/.test(line)||/^【[^】]+】$/.test(line)){dice=false;return raw}
+    if(!dice)return raw;
+    // マークダウン形式の表
+    if(line.startsWith('|')){
+      const cells=line.replace(/^\|/,'').replace(/\|$/,'').split('|').map(x=>x.trim());
+      const rm=(cells[0]||'').match(/^(\d+)\s*(?:位|着)(タイ|T)?$/u);
+      if(!rm)return SEP;
+      const name=(cells[1]||'').replace(/<small>.*?<\/small>/g,' ').replace(/\*\*/g,'').trim();
+      const total=(cells[cells.length-1]||'').replace(/\*\*/g,'').match(/-?\d+/);
+      return fmt(rm[1],rm[2],name,total?total[0]:null,rollOf(cells[1]||''));
+    }
+    // 詳細形式「【2位タイ】名前 （同着判定 1D5: 4pt 同値）」と、その下の「総合計: 19pt」
+    if((m=line.match(/^【\s*(\d+)\s*(?:位|着)(タイ|T)?\s*】\s*(.*)$/u))){
+      let pts=null;
+      for(let k=i+1;k<lines.length;k++){const t=lines[k].trim();if(/^【/.test(t)||t.includes('🏆'))break;const pm=t.match(/総合計\s*[:：]\s*(-?\d+)\s*pt/);if(pm){pts=pm[1];break}}
+      const name=m[3].replace(/[（(]同着判定[^）)]*[）)]\s*$/,'');
+      return fmt(m[1],m[2],name,pts,rollOf(m[3]));
+    }
+    if(/^総合計\s*[:：]/.test(line)||/^[•・]\s*\d+区間目/.test(line))return SEP;
+    // 枠付き形式「🥈 2位タイ 名前 : 19pt (同着: 4) [19]」・コンパクト形式「2位T 名前 19pt (1D5:4) [19]」
+    const body=line.replace(/^[🥇🥈🥉\s　]+/u,'');
+    if((m=body.match(/^(\d+)\s*(?:位|着)(タイ|T)?[\s　]+(.+?)\s*(?:[:：]\s*)?(-?\d+)\s*pt(.*)$/u))&&!/^[:：]/.test(m[3]))
+      return fmt(m[1],m[2],m[3],m[4],rollOf(m[5]));
+    return raw;
+  }).join('\n');
+}
 function parseBulkResults(text,def){
+  text=normalizeDiceToolText(text);
   const recs=[],errors=[],warns=[];
   let period=(def.period||'').trim(),kind=def.kind,type=def.type,cur=null;
   const lines=text.replace(/\r/g,'').split('\n');
