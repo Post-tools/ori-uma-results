@@ -90,16 +90,17 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 </header>
 <nav id="tabs" role="tablist" aria-label="画面の切り替え">
 <button type="button" role="tab" data-tabbtn="input">記録入力</button>
+<button type="button" role="tab" data-tabbtn="bulk">名簿一覧</button>
 <button type="button" role="tab" data-tabbtn="list">記録一覧</button>
 <button type="button" role="tab" data-tabbtn="output">戦績出力</button>
-<button type="button" role="tab" data-tabbtn="bulk">一括設定</button>
 <button type="button" role="tab" data-tabbtn="manage">設定・保存</button>
 <button type="button" role="tab" data-tabbtn="guide">使い方</button>
 </nav>
 <main>
 
 <section data-tab="input" id="secForm">
-<h2>記録を入力する</h2>
+<h2>1レースずつ手で入力する</h2>
+<p class="muted" style="margin:0 0 6px">スレやダイスツールの結果のテキストがあるときは、下の「まとめて取り込む」で、何レース分でもまとめて記録できます。 <button type="button" class="linkish" id="goBulk">まとめて取り込むへ</button></p>
 <div class="two">
 <div><label for="period">開催時期（例：第3ターン）</label><input id="period" type="text" list="periodList" autocomplete="off"></div>
 <div><label for="race">レース名（例：皐月賞）</label><input id="race" type="text" list="raceList" autocomplete="off"></div>
@@ -124,8 +125,44 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <div id="recStatus" class="status"></div>
 </section>
 
-<section data-tab="input">
-<p class="muted" style="margin:0">ダイスツール（掲示板投稿テンプレート作成ツール）の結果のテキストは、「一括設定」タブの「戦績の一括取り込み」に貼り付けると取り込めます。 <button type="button" class="linkish" id="goBulk">一括設定を開く</button></p>
+<section data-tab="input" id="secBulk">
+<h2>まとめて取り込む</h2>
+<p class="muted">戦績を、テキストでまとめて取り込みます。<b>スレに出したレース結果を、そのまま貼り付けられます。</b>書き直す必要はありません。何レース分でも、まとめて貼れます。取り込む前に、内容を確認できます。取り込んだ直後なら、取り消せます。</p>
+<p class="muted" style="margin-bottom:2px"><b>貼り付けられる形1：スレに出した結果（そのまま）</b>　ダイスツール（掲示板投稿テンプレート作成ツール）の結果は、標準・コンパクト・詳細・マークダウン・枠付きのどの形式でも読めます。</p>
+<pre class="sample">🏆 【モーリス・ド・ゲスト賞（海外ＧⅠ）】   ← 【】の中がレース名。「海外」が入っていれば海外レース
+---------------------
+1着: 海外ウマ娘A - 総合 23pt (Sec1: 23)
+2着: サンコウニシテネ - 総合 19pt [同着判定1D5: 3] (Sec1: 19)   ← 「1着:」「1位:」どちらでも読めます</pre>
+<pre class="sample">・JBCスプリント            ← 記号の無いレース名の行も読めます（次の行が着順なら）
+1着:サンコウニシテネ
+2着:名もなきウマ娘B
+
+1. タイコウスルヨ (86)     ← 「番号. 名前 (合計)」の形も読めます
+2. マケルキシナイ (67)</pre>
+<p class="muted" style="margin:0 0 2px">・見出しが無い結果は、確認の画面でレース名を入れます。開催時期は、下の「開催時期の指定がないとき」に入れてください。<br>・「海外ウマ娘A」「名も無きウマ娘Ｂ」のように「ウマ娘」とA、B…で終わる名前はモブとして扱い、記録には残しますが、登録者には追加しません。</p>
+<details style="margin:6px 0"><summary class="muted" style="cursor:pointer"><b>貼り付けられる形2：このツールの「戦績出力」のテキストを貼り戻すとき</b></summary>
+<pre class="sample">◆プレ・オープニング      ← 種類（◆プレ・オープニング／◆本編）。省略できます
+【ジュニア6月後半】       ← 開催時期
+▼対象レース              ← レースの区分（▼対象レース／▼対象外レース／▼海外レース）。省略できます
+■アルテミスS             ← レース名
+1着　サンコウニシテネ（逃げ切り）   ← 着順　名前（備考）。備考は省略できます
+2着　タイコウスルヨ
+競走中止　マケルキシナイ    ← 着順は文字でも書けます</pre>
+</details>
+<p class="muted" style="margin:0">形1と形2は、まぜて貼ることもできます。</p>
+<div class="actions"><button id="bulkSampleThread" type="button">見本を入れる（スレの結果）</button><button id="bulkSample" type="button">見本を入れる（戦績出力のテキストの形）</button></div>
+<div class="two">
+<div><label for="bulkPeriod">開催時期の指定がないときの開催時期（任意）</label><input id="bulkPeriod" type="text" placeholder="例：第1ターン"></div>
+<div><label for="bulkKind">種類の指定がないとき</label><select id="bulkKind"><option value="main">本編</option><option value="pre">プレ・オープニング</option></select></div>
+<div><label for="bulkType">区分の指定がないとき</label><select id="bulkType"><option>対象レース</option><option>対象外レース</option><option>海外レース</option></select></div>
+<div><label for="bulkDup">同じ記録（種類・開催時期・レース名が同じもの）がすでにあるとき</label><select id="bulkDup"><option value="skip">取り込まない（いまの記録を残す）</option><option value="replace">置き換える（着順を新しい内容にする）</option><option value="add">別の記録として追加する</option></select></div>
+</div>
+<label><input id="bulkAddMembers" type="checkbox" checked> 出てきた名前を、登録者にも追加する（モブは追加しません）</label>
+<label><input id="bulkPtsNote" type="checkbox"> スレの結果の合計ポイント（pt）と同着判定の出目を、備考に入れる</label>
+<textarea id="bulkText" style="min-height:240px" placeholder="ここに戦績のテキストを貼り付けます"></textarea>
+<div class="actions"><button id="bulkPreview" class="primary" type="button">内容を確認する</button><button id="bulkImport" type="button" disabled>この内容で取り込む</button><button id="bulkUndo" type="button" class="danger" style="display:none">直前の取り込みを取り消す</button></div>
+<div id="bulkResult"></div>
+<div id="bulkStatus" class="status"></div>
 </section>
 <section data-tab="list">
 <h2>記録の一覧</h2>
@@ -167,7 +204,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 </section>
 
 <section data-tab="bulk">
-<h2>登録者の一括登録</h2>
+<h2>名簿の一括登録</h2>
 <p class="muted">参加者の名前を、まとめて登録します。登録した名前は、「記録入力」で名前を入れるときの候補に出ます（打ち間違いの防止になります）。1行に1人で入れてください（カンマ「,」や読点「、」で区切っても大丈夫です）。すでに登録済みの名前は、重ねて登録しません。</p>
 <textarea id="memberInput" style="min-height:120px" placeholder="例&#10;サンコウニシテネ&#10;タイコウスルヨ&#10;マケルキシナイ"></textarea>
 <div class="actions"><button id="memberAdd" class="primary" type="button">登録する</button><button id="memberFromMgr" type="button" disabled>マネージャーのキャラクターを登録者に追加</button></div>
@@ -175,50 +212,11 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 </section>
 
 <section data-tab="bulk">
-<h2>登録者の一覧 <span id="memberCount" class="muted"></span></h2>
+<h2>名簿一覧 <span id="memberCount" class="muted"></span></h2>
 <div id="memberUnreg"></div>
 <div id="memberList"></div>
 </section>
 
-<section data-tab="bulk">
-<h2>戦績の一括取り込み</h2>
-<p class="muted">戦績を、テキストでまとめて取り込みます。<b>スレに出したレース結果を、そのまま貼り付けられます。</b>書き直す必要はありません。何レース分でも、まとめて貼れます。取り込む前に、内容を確認できます。取り込んだ直後なら、取り消せます。</p>
-<p class="muted" style="margin-bottom:2px"><b>貼り付けられる形1：スレに出した結果（そのまま）</b>　ダイスツール（掲示板投稿テンプレート作成ツール）の結果は、標準・コンパクト・詳細・マークダウン・枠付きのどの形式でも読めます。</p>
-<pre class="sample">🏆 【モーリス・ド・ゲスト賞（海外ＧⅠ）】   ← 【】の中がレース名。「海外」が入っていれば海外レース
----------------------
-1着: 海外ウマ娘A - 総合 23pt (Sec1: 23)
-2着: サンコウニシテネ - 総合 19pt [同着判定1D5: 3] (Sec1: 19)   ← 「1着:」「1位:」どちらでも読めます</pre>
-<pre class="sample">・JBCスプリント            ← 記号の無いレース名の行も読めます（次の行が着順なら）
-1着:サンコウニシテネ
-2着:名もなきウマ娘B
-
-1. タイコウスルヨ (86)     ← 「番号. 名前 (合計)」の形も読めます
-2. マケルキシナイ (67)</pre>
-<p class="muted" style="margin:0 0 2px">・見出しが無い結果は、確認の画面でレース名を入れます。開催時期は、下の「開催時期の指定がないとき」に入れてください。<br>・「海外ウマ娘A」「名も無きウマ娘Ｂ」のように「ウマ娘」とA、B…で終わる名前はモブとして扱い、記録には残しますが、登録者には追加しません。</p>
-<details style="margin:6px 0"><summary class="muted" style="cursor:pointer"><b>貼り付けられる形2：このツールの「戦績出力」のテキストを貼り戻すとき</b></summary>
-<pre class="sample">◆プレ・オープニング      ← 種類（◆プレ・オープニング／◆本編）。省略できます
-【ジュニア6月後半】       ← 開催時期
-▼対象レース              ← レースの区分（▼対象レース／▼対象外レース／▼海外レース）。省略できます
-■アルテミスS             ← レース名
-1着　サンコウニシテネ（逃げ切り）   ← 着順　名前（備考）。備考は省略できます
-2着　タイコウスルヨ
-競走中止　マケルキシナイ    ← 着順は文字でも書けます</pre>
-</details>
-<p class="muted" style="margin:0">形1と形2は、まぜて貼ることもできます。</p>
-<div class="actions"><button id="bulkSampleThread" type="button">見本を入れる（スレの結果）</button><button id="bulkSample" type="button">見本を入れる（戦績出力のテキストの形）</button></div>
-<div class="two">
-<div><label for="bulkPeriod">開催時期の指定がないときの開催時期（任意）</label><input id="bulkPeriod" type="text" placeholder="例：第1ターン"></div>
-<div><label for="bulkKind">種類の指定がないとき</label><select id="bulkKind"><option value="main">本編</option><option value="pre">プレ・オープニング</option></select></div>
-<div><label for="bulkType">区分の指定がないとき</label><select id="bulkType"><option>対象レース</option><option>対象外レース</option><option>海外レース</option></select></div>
-<div><label for="bulkDup">同じ記録（種類・開催時期・レース名が同じもの）がすでにあるとき</label><select id="bulkDup"><option value="skip">取り込まない（いまの記録を残す）</option><option value="replace">置き換える（着順を新しい内容にする）</option><option value="add">別の記録として追加する</option></select></div>
-</div>
-<label><input id="bulkAddMembers" type="checkbox" checked> 出てきた名前を、登録者にも追加する（モブは追加しません）</label>
-<label><input id="bulkPtsNote" type="checkbox"> スレの結果の合計ポイント（pt）と同着判定の出目を、備考に入れる</label>
-<textarea id="bulkText" style="min-height:240px" placeholder="ここに戦績のテキストを貼り付けます"></textarea>
-<div class="actions"><button id="bulkPreview" class="primary" type="button">内容を確認する</button><button id="bulkImport" type="button" disabled>この内容で取り込む</button><button id="bulkUndo" type="button" class="danger" style="display:none">直前の取り込みを取り消す</button></div>
-<div id="bulkResult"></div>
-<div id="bulkStatus" class="status"></div>
-</section>
 
 <section data-tab="manage">
 <h2>開催時期の並び順・名前の変更</h2>
@@ -256,7 +254,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <li>「着順表」に、着順と名前を入れます（備考は任意です）。行が足りなければ「＋ 行を追加」を押します。</li>
 <li>「この記録を保存」を押します。</li>
 <li>「<b>記録一覧</b>」で、保存した内容を確認できます。</li>
-<li>ダイスツールやスレの結果がテキストであるときは、1レースずつ手で入れずに、「<b>一括設定</b>」タブの「戦績の一括取り込み」に貼り付けると、まとめて記録できます。</li>
+<li>ダイスツールやスレの結果がテキストであるときは、1レースずつ手で入れずに、同じ「記録入力」タブの「<b>まとめて取り込む</b>」に貼り付けると、まとめて記録できます。</li>
 <li>「<b>戦績出力</b>」タブで、掲示板に貼るテキストを作り、「テキストをコピー」を押します。</li>
 <li>表にまとめたいときは、同じ「戦績出力」タブのいちばん下から、ExcelやGoogleスプレッドシート用のファイルに書き出せます。</li>
 </ol>
@@ -329,34 +327,34 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 </ul>
 </details>
 
-<details><summary>一括設定：登録者と戦績をまとめて入れる</summary>
-<p>「<b>一括設定</b>」タブで、登録者と戦績を、まとめて入れられます。</p>
+<details><summary>名簿とまとめて取り込む</summary>
+<p>名前は「<b>名簿一覧</b>」タブ、戦績のまとめての取り込みは「<b>記録入力</b>」タブの「まとめて取り込む」で行います。名簿に入っている人を、画面では「登録者」とも呼びます。</p>
 <ul>
-<li><b>登録者の一括登録:</b> 名前を1行に1人で貼り付けて、「登録する」を押します。登録した名前は、記録入力の名前の候補に出ます。名前を変えると、記録の中の名前も一緒に直ります。</li>
-<li><b>戦績の一括取り込み:</b> スレに出したレース結果（「1着: 名前 - 総合 23pt …」や「1. 名前 (86)」の形）や、ダイスツール（掲示板投稿テンプレート作成ツール）の結果のテキストを、そのまま貼り付けて、「内容を確認する」→「この内容で取り込む」の順に押します。何レース分でも、まとめて貼れます。【】の中がレース名になり、「海外」が入っていれば海外レースになります。開催時期は「開催時期の指定がないとき」に入れます。見出しが無い結果は、確認の画面でレース名を入れます。このツールの「戦績出力」で作ったテキストを貼り戻すこともできます。「見本を入れる」で、すぐ試せます。</li>
+<li><b>名簿の一括登録（名簿一覧タブ）:</b> 名前を1行に1人で貼り付けて、「登録する」を押します。登録した名前は、記録入力の名前の候補に出ます。名前を変えると、記録の中の名前も一緒に直ります。</li>
+<li><b>まとめて取り込む（記録入力タブ）:</b> スレに出したレース結果（「1着: 名前 - 総合 23pt …」や「1. 名前 (86)」の形）や、ダイスツール（掲示板投稿テンプレート作成ツール）の結果のテキストを、そのまま貼り付けて、「内容を確認する」→「この内容で取り込む」の順に押します。何レース分でも、まとめて貼れます。【】の中がレース名になり、「海外」が入っていれば海外レースになります。開催時期は「開催時期の指定がないとき」に入れます。見出しが無い結果は、確認の画面でレース名を入れます。このツールの「戦績出力」で作ったテキストを貼り戻すこともできます。「見本を入れる」で、すぐ試せます。</li>
 <li><b>モブ:</b> 「海外ウマ娘A」「名も無きウマ娘Ｂ」のように、「ウマ娘」とA、B…（全角でも半角でも）で終わる名前はモブとして扱います。記録には残りますが、登録者には追加されず、「登録者にいない名前」の案内にも出ません。</li>
 <li>確認の画面で、取り込む件数、同じ記録がすでにある件数、読み取れない行（エラー）が分かります。エラーがあるときは、取り込めません。行を直してください。</li>
 <li>取り込んだ直後は、「直前の取り込みを取り消す」で元に戻せます。</li>
 <li>このツールの「戦績出力」で作ったテキストは、そのまま貼り戻せます（1行に複数人を並べた形も読み取れます）。たとえば、別の端末へ戦績を移すときや、直す前に控えを取るときに便利です。</li>
 </ul>
-<p class="muted">注意：戦績出力のテキストで備考にカッコが付く形（例：「サンプル（15pt）」）は、取り込み時に、最後のカッコの中を備考として読み取ります。名前の最後に「（NPC）」のようなカッコが付く名前は、備考として扱われます。そのような名前は、「記録入力」から入れてください。</p>
+<p class="muted">注意：戦績出力のテキストで備考にカッコが付く形（例：「サンプル（15pt）」）は、取り込み時に、最後のカッコの中を備考として読み取ります。名前の最後に「（NPC）」のようなカッコが付く名前は、備考として扱われます。そのような名前は、「記録入力」の「1レースずつ手で入力する」から入れてください。</p>
 </details>
 
 <details><summary>ダイスツールの結果を取り込む（任意）</summary>
-<p>別の「掲示板投稿テンプレート作成ツール」で作った結果のテキストは、「一括設定」タブの「戦績の一括取り込み」に貼り付けます。標準・コンパクト・詳細・マークダウン・枠付きのどの形式でも読めます。何レース分でもまとめて貼れます。</p>
+<p>別の「掲示板投稿テンプレート作成ツール」で作った結果のテキストは、「記録入力」タブの「まとめて取り込む」に貼り付けます。標準・コンパクト・詳細・マークダウン・枠付きのどの形式でも読めます。何レース分でもまとめて貼れます。</p>
 <ol>
 <li>開催時期を「開催時期の指定がないとき」に入れます（種類・区分も、必要なら選びます）。</li>
 <li>合計ポイントと同着判定の出目も残したいときは、「スレの結果の合計ポイント（pt）と同着判定の出目を、備考に入れる」にチェックを入れます。</li>
 <li>「内容を確認する」を押し、内容がよければ「この内容で取り込む」を押します。</li>
 </ol>
-<p>着順は、そのツールの結果をそのまま使います。ダイスツールを使わない人は、「記録入力」で手入力して記録できます。</p>
+<p>着順は、そのツールの結果をそのまま使います。ダイスツールを使わない人は、「記録入力」の「1レースずつ手で入力する」で記録できます。</p>
 </details>
 
 <details><summary>マネージャーとの連携（任意）</summary>
 <p>「オリウマレースマネージャー」の「プロジェクト全体をJSONファイルに保存」で書き出したファイルを、「設定・保存」タブの「マネージャーのデータを取り込む」で読み込むと、次のことができます。</p>
 <ul>
 <li>開催時期・レース名・キャラクター名が、入力の候補に出ます。</li>
-<li>「一括設定」タブの「マネージャーのキャラクターを登録者に追加」で、キャラクターを登録者にまとめて入れられます。</li>
+<li>「名簿一覧」タブの「マネージャーのキャラクターを登録者に追加」で、キャラクターを登録者にまとめて入れられます。</li>
 <li>「記録入力」の「出走予定から名前を入れる」で、そのレースの出走者が、着順表に入ります（着順は、あとで直してください）。</li>
 </ul>
 <p>マネージャー側のデータは、変わりません。</p>
@@ -378,7 +376,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <details><summary>困ったとき</summary>
 <ul>
 <li><b>記録が消えた:</b> 別のブラウザや、別の端末、シークレットウィンドウで開くと、保存した記録は見えません。以前使っていたブラウザで開き直してください。</li>
-<li><b>名前の候補が出ない:</b> 登録者や、過去の記録に出てきた名前が、候補になります。「一括設定」タブで登録してください。</li>
+<li><b>名前の候補が出ない:</b> 登録者や、過去の記録に出てきた名前が、候補になります。「名簿一覧」タブで登録してください。</li>
 <li><b>一括取り込みが「エラー」になる:</b> 確認の画面に、何行目が読み取れないか出ます。開催時期が分からないときは、「開催時期の指定がないとき」に入れてください。戦績出力のテキストを貼ったときは、「■レース名」の前に着順が書かれていないかも確認してください。</li>
 <li><b>「書き出す記録がありません」と出る:</b> 「戦績出力」タブの「出力する範囲」と「出力する開催時期」に合う記録がありません。「すべて」を選び直してください。</li>
 <li><b>CSVの名前の前に「'」が付いている:</b> 「=」「-」などで始まる文字を、表計算ソフトが計算式と間違えないように付けたものです。付けたくないときは、Excel形式（.xlsx）で書き出してください。</li>
@@ -842,7 +840,7 @@ function showTab(name){
   window.scrollTo(0,0);
 }
 document.querySelectorAll('[data-tabbtn]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tabbtn)));
-$('goBulk').onclick=()=>{showTab('bulk');$('bulkText').scrollIntoView({behavior:'smooth',block:'center'})};
+$('goBulk').onclick=()=>{$('secBulk').scrollIntoView({behavior:'smooth',block:'start'})};
 
 
 // ---- 登録者 ----
