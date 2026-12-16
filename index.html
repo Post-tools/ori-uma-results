@@ -146,12 +146,6 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <div><label for="listQuery">名前・レース名で探す</label><input id="listQuery" type="text" placeholder="例：サンプル、皐月賞"></div>
 </div>
 <div class="actions"><button type="button" class="small" id="listOpenAll">すべて開く</button><button type="button" class="small" id="listCloseAll">すべて閉じる</button><span id="listCount" class="muted" style="align-self:center"></span></div>
-<details class="sheet-export"><summary>ExcelやGoogleスプレッドシートに書き出す</summary>
-<p class="muted">いま一覧に出ている記録（上の絞り込みの結果）を、1人1行の表にしてファイルに書き出します。列は「時期の種類・開催時期・区分・レース名・着順・名前・備考」です。保存してある記録は変わりません。</p>
-<div class="actions" style="margin-top:4px"><button type="button" class="primary" id="dlXlsx">Excel形式（.xlsx）で書き出す</button><button type="button" id="dlCsv">CSV形式（.csv）で書き出す</button></div>
-<p class="muted" style="margin:6px 0 0">・Excel：書き出した .xlsx をそのまま開けます。<br>・Googleスプレッドシート：Googleドライブに .xlsx をアップロードして開くか、スプレッドシートの「ファイル」→「インポート」で .xlsx か .csv を選びます。</p>
-<div id="sheetStatus" class="status"></div>
-</details>
 <div id="recList"></div>
 </section>
 
@@ -174,6 +168,12 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <button id="dlText" type="button">.txt でダウンロード</button>
 </div>
 <div id="outStatus" class="status"></div>
+<details class="sheet-export"><summary>ExcelやGoogleスプレッドシートに書き出す</summary>
+<p class="muted">上の「出力する範囲」と「出力する開催時期」で選んだ記録を、1人1行の表にしてファイルに書き出します。列は「時期の種類・開催時期・区分・レース名・着順・名前・備考」です（「備考を含める」を外すと、備考の列は付きません）。見出しや1行に並べる人数の設定は、表には関係しません。保存してある記録は変わりません。</p>
+<div class="actions" style="margin-top:4px"><button type="button" class="primary" id="dlXlsx">Excel形式（.xlsx）で書き出す</button><button type="button" id="dlCsv">CSV形式（.csv）で書き出す</button></div>
+<p class="muted" style="margin:6px 0 0">・Excel：書き出した .xlsx をそのまま開けます。<br>・Googleスプレッドシート：Googleドライブに .xlsx をアップロードして開くか、スプレッドシートの「ファイル」→「インポート」で .xlsx か .csv を選びます。</p>
+<div id="sheetStatus" class="status"></div>
+</details>
 </section>
 
 <section data-tab="bulk">
@@ -305,8 +305,8 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 
 <details><summary>ExcelやGoogleスプレッドシートに書き出す</summary>
 <ul>
-<li>「記録一覧」タブの「ExcelやGoogleスプレッドシートに書き出す」を開いて、ボタンを押します。</li>
-<li>書き出すのは、いま一覧に出ている記録です。種類・開催時期・検索で絞り込んでから押すと、その分だけ書き出せます。</li>
+<li>「テキスト出力」タブのいちばん下にある「ExcelやGoogleスプレッドシートに書き出す」を開いて、ボタンを押します。</li>
+<li>書き出す記録は、テキスト出力と同じく「出力する範囲」と「出力する開催時期」で選べます。「備考を含める」を外すと、備考の列を付けずに書き出します。見出しや1行に並べる人数の設定は、表には関係しません。</li>
 <li>表は1人1行で、列は「時期の種類・開催時期・区分・レース名・着順・名前・備考」です。着順が数字のときは数として入るので、表計算ソフトで並べ替えや絞り込みができます。</li>
 <li><b>Excel形式（.xlsx）:</b> Excelでそのまま開けます。Googleスプレッドシートでも、Googleドライブにアップロードして開くか、「ファイル」→「インポート」で開けます。迷ったらこちらを使ってください。</li>
 <li><b>CSV形式（.csv）:</b> 文字だけのファイルです。Excelで開いても文字化けしない形で書き出します。名前や備考が「=」「+」「-」「@」で始まるときは、計算式と間違えられないよう、先頭に「'」が付きます。</li>
@@ -542,7 +542,6 @@ $('cancelEdit').onclick=()=>{resetForm(false);setStatus('recStatus','')};
 
 // ---- 一覧 ----
 // 記録一覧の絞り込み（種類・開催時期・名前やレース名の検索）に合う記録を、開催時期ごとに返す
-// 一覧の表示と、ExcelやCSVへの書き出しの両方が使う
 function listShownGroups(){
   const per=$('listPeriod').value||'__all',q=$('listQuery').value.trim().toLowerCase(),lk=$('listKind').value;
   const hit=r=>!q||r.race.toLowerCase().includes(q)||r.results.some(x=>x.name.toLowerCase().includes(q));
@@ -592,11 +591,19 @@ $('recList').addEventListener('click',e=>{
 
 // ---- ExcelやGoogleスプレッドシートへの書き出し ----
 // 1人1行の表にする。着順が数字のときは数として入れる（表計算ソフトで並べ替えや絞り込みがしやすい）
-const SHEET_HEAD=['時期の種類','開催時期','区分','レース名','着順','名前','備考'];
+// 書き出す範囲は、テキスト出力と同じ「出力する範囲」「出力する開催時期」で決める
+const SHEET_HEAD_ALL=['時期の種類','開催時期','区分','レース名','着順','名前','備考'];
+const sheetHead=()=>$('outNote').checked?SHEET_HEAD_ALL:SHEET_HEAD_ALL.slice(0,-1);
+function outputGroups(){
+  const sel=$('outPeriod').value,ok=$('outKind').value;
+  return groupsList().filter(g=>(sel==='__all'||g.period===sel)&&(ok==='__all'||g.kind===ok)).map(g=>({g,recs:recordsOf(g)})).filter(o=>o.recs.length);
+}
 function sheetRows(){
-  const rows=[];
-  listShownGroups().forEach(({g,recs})=>recs.forEach(r=>sortedResults(r.results).forEach(x=>{
-    rows.push([KIND_LABEL[g.kind],g.period,r.type,r.race,isNum(x.rank)?Number(x.rank):x.rank,x.name,x.note]);
+  const rows=[],withNote=$('outNote').checked;
+  outputGroups().forEach(({g,recs})=>recs.forEach(r=>sortedResults(r.results).forEach(x=>{
+    const row=[KIND_LABEL[g.kind],g.period,r.type,r.race,isNum(x.rank)?Number(x.rank):x.rank,x.name];
+    if(withNote)row.push(x.note);
+    rows.push(row);
   })));
   return rows;
 }
@@ -608,7 +615,7 @@ function csvCell(v){
   if(/^[=+\-@\t\r]/.test(t))t="'"+t;
   return /[",\r\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t;
 }
-function buildCsv(rows){return '﻿'+[SHEET_HEAD,...rows].map(r=>r.map(csvCell).join(',')).join('\r\n')+'\r\n'}
+function buildCsv(rows){return '\uFEFF'+[sheetHead(),...rows].map(r=>r.map(csvCell).join(',')).join('\r\n')+'\r\n'}
 // xlsx：外部のライブラリを使わずに、Excelの形式（中身はXMLをZIPにまとめたもの）を作る
 const CRC_TABLE=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC_TABLE[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
@@ -630,18 +637,18 @@ function zipStore(files){
 const xmlEsc=s=>String(s??'').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function colName(i){let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=(i-m-1)/26}return s}
 function buildXlsx(rows){
-  const all=[SHEET_HEAD,...rows],last=colName(SHEET_HEAD.length-1)+all.length;
+  const head=sheetHead(),all=[head,...rows],last=colName(head.length-1)+all.length;
   const cell=(v,ri,ci,head)=>{const ref=colName(ci)+(ri+1),st=head?' s="1"':'';
     if(typeof v==='number')return `<c r="${ref}"${st}><v>${v}</v></c>`;
     if(v===''||v==null)return head?`<c r="${ref}"${st}/>`:'';
     return `<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`};
-  const widths=[16,16,12,24,10,22,30];
+  const widths=[16,16,12,24,10,22,30].slice(0,head.length);
   const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:${last}"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${all.map((r,ri)=>`<row r="${ri+1}">${r.map((v,ci)=>cell(v,ri,ci,ri===0)).join('')}</row>`).join('')}</sheetData><autoFilter ref="A1:${last}"/></worksheet>`;
   return zipStore([
     {name:'[Content_Types].xml',text:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'},
     {name:'_rels/.rels',text:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
-    {name:'xl/workbook.xml',text:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="戦績一覧" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">\'戦績一覧\'!$A$1:$'+colName(SHEET_HEAD.length-1)+'$'+all.length+'</definedName></definedNames></workbook>'},
+    {name:'xl/workbook.xml',text:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="戦績一覧" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">\'戦績一覧\'!$A$1:$'+colName(head.length-1)+'$'+all.length+'</definedName></definedNames></workbook>'},
     {name:'xl/_rels/workbook.xml.rels',text:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'},
     {name:'xl/styles.xml',text:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Yu Gothic"/></font><font><b/><sz val="11"/><name val="Yu Gothic"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDDE6F2"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'},
     {name:'xl/worksheets/sheet1.xml',text:sheet}
@@ -649,11 +656,11 @@ function buildXlsx(rows){
 }
 function exportSheet(kind){
   const rows=sheetRows();
-  if(!rows.length)return setStatus('sheetStatus','書き出す記録がありません。一覧の絞り込みを確かめてください。',true);
+  if(!rows.length)return setStatus('sheetStatus','書き出す記録がありません。「出力する範囲」と「出力する開催時期」を確かめてください。',true);
   const name=`oriuma-results-${stamp()}.${kind}`;
   if(kind==='xlsx')downloadBlob(name,buildXlsx(rows));
   else download(name,buildCsv(rows),'text/csv;charset=utf-8');
-  const n=new Set(listShownGroups().flatMap(o=>o.recs.map(r=>r.id))).size;
+  const n=outputGroups().reduce((c,o)=>c+o.recs.length,0);
   setStatus('sheetStatus',`${n}レース・${rows.length}人分を「${name}」として書き出しました。`);
 }
 $('dlXlsx').onclick=()=>exportSheet('xlsx');
