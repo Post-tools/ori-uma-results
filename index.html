@@ -339,6 +339,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <p>貼り付けられるもの：</p>
 <ul>
 <li><b>スレに出した結果:</b> 「1着: 名前 - 総合 23pt …」や「1. 名前 (86)」の形。【】の中がレース名になり、「海外」が入っていれば海外レースになります。</li>
+<li><b>着順・合計・着差を並べた結果:</b> 「1着 名前 (69) アタマ」の形。レース名が無くても読めます（確認の画面でレース名を入れます）。カッコの中の数字は合計ポイント、最後の「---」「同着」「ハナ」「1/2」などは着差として扱い、着差は記録しません。何レース分か続けて貼ったときは、着順が1着に戻ったところで次のレースに分けます。</li>
 <li><b>ダイスツール（掲示板投稿テンプレート作成ツール）の結果:</b> 標準・コンパクト・詳細・マークダウン・枠付きの、どの形式でも読めます。着順は、そのツールの結果をそのまま使います。</li>
 <li><b>このツールの「戦績出力」で作ったテキスト:</b> そのまま貼り戻せます（1行に複数人を並べた形も読めます）。別の端末へ戦績を移すときや、直す前に控えを取るときに便利です。</li>
 </ul>
@@ -985,6 +986,9 @@ function parseBulkResults(text,def){
   let period=(def.period||'').trim(),kind=def.kind,type=def.type,cur=null;
   const lines=text.replace(/\r/g,'').split('\n');
   const threadRankRe=/^[\s┃│|　🥇🥈🥉]*([0-9０-９]+)\s*(?:着|位)(タイ|T)?\s*[:：]\s*(.+)$/u;
+  // 「1着 名前 (69) アタマ」の形（合計ポイントと着差。着差は「---」「同着」「ハナ」「1 1/4」など）
+  const chakusaRe=/^([0-9０-９]+)\s*(?:着|位)[\s　]+(.+?)[\s　]*[（(]\s*(-?[0-9０-９]+)\s*(?:pt)?\s*[）)][\s　]*([-－ー―]{2,}|同着|ハナ|アタマ|クビ|大差|[0-9０-９]+(?:[\s　]+[0-9０-９]+\s*[\/／]\s*[0-9０-９]+)?(?:\s*馬身)?|[0-9０-９]+\s*[\/／]\s*[0-9０-９]+(?:\s*馬身)?)$/u;
+  const z2h=t=>t.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
   const nextLine=i=>{for(let k=i+1;k<lines.length;k++){const t=lines[k].trim();if(t)return t}return ''};
   const isSep=t=>/^[-－ー─━=＝_]{3,}$/.test(t);
   let threadCur=false;
@@ -995,19 +999,27 @@ function parseBulkResults(text,def){
     let m;
     if(isSep(line))return;
     // スレの結果の見出し：🏆付き、または次の行が区切り線か「1着:」の行
-    if(line.includes('🏆')||(/^【/.test(line)&&(isSep(nextLine(i))||threadRankRe.test(nextLine(i))||/^[0-9０-９]+\s*[.．]/.test(nextLine(i))||!/】$/.test(line)))){
+    if(line.includes('🏆')||(/^【/.test(line)&&(isSep(nextLine(i))||threadRankRe.test(nextLine(i))||chakusaRe.test(nextLine(i))||/^[0-9０-９]+\s*[.．]/.test(nextLine(i))||!/】$/.test(line)))){
       const h=threadRaceTitle(line);
       if(!h.race){errors.push(`${no}行目：レース名が読み取れません。`);cur=null;return}
       if(!period){errors.push(`${no}行目：「${h.race}」の開催時期が分かりません（「開催時期の指定がないとき」を入れてください）。`);cur=null;threadCur='skip';return}
       cur={period,race:h.race,type:h.overseas?'海外レース':type,kind,results:[],line:no};recs.push(cur);threadCur=true;return;
     }
+    let chakusa=false;
+    if((m=line.match(chakusaRe))){
+      chakusa=true;m=[line,m[1],'',`${m[2]} - 総合 ${z2h(m[3])}pt`];
+    }
     // 「1. 名前 (86)」の形（番号＋点＋名前、かっこの中が数字なら合計ポイント）
-    if(!m&&(m=line.match(/^([0-9０-９]+)\s*[.．]\s*(.+?)\s*[（(]\s*(-?[0-9０-９]+)\s*(?:pt)?\s*[）)]\s*$/u))){
+    else if(!m&&(m=line.match(/^([0-9０-９]+)\s*[.．]\s*(.+?)\s*[（(]\s*(-?[0-9０-９]+)\s*(?:pt)?\s*[）)]\s*$/u))){
       m=[line,m[1],'',`${m[2]} - 総合 ${m[3].replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0))}pt`];
     }else if(!m&&(m=line.match(/^([0-9０-９]+)\s*[.．]\s+(.+)$/u))){m=[line,m[1],'',m[2]]}
     else if(!m)m=line.match(threadRankRe);
     if(m){
       if(threadCur==='skip')return;
+      // ■のレースのすぐ下に「1着 名前 (69) アタマ」の形が続くときは、そのレースに入れる
+      if(chakusa&&cur&&cur.square&&!threadCur&&!cur.results.length)threadCur=true;
+      // レース名の無い結果が続けて貼られたとき：着順が前の行より小さくなったら、次のレースとして分ける
+      if(chakusa&&cur&&threadCur&&cur.needsName&&cur.results.length&&Number(z2h(m[1]))<Number(cur.results[cur.results.length-1].rank))threadCur=false;
       if(!cur||!threadCur){
         if(!period){errors.push(`${no}行目：レース名の無い結果の開催時期が分かりません（「開催時期の指定がないとき」を入れてください）。`);return}
         cur={period,race:'',type,kind,results:[],line:no,needsName:true};recs.push(cur);threadCur=true;
@@ -1023,7 +1035,7 @@ function parseBulkResults(text,def){
     }
     // 記号の無いレース名の行（「・JBCスプリント」など）：次の行が「1着:」「1.」の形なら見出しとして読む
     {const nx=nextLine(i);
-     if(!/^[◆▼■【]/.test(line)&&(threadRankRe.test(nx)||/^[0-9０-９]+\s*[.．]/.test(nx))){
+     if(!/^[◆▼■【]/.test(line)&&(threadRankRe.test(nx)||chakusaRe.test(nx)||/^[0-9０-９]+\s*[.．]/.test(nx))){
       const h=threadRaceTitle(line.replace(/^[・●○◎◇★☆＊*\-－]+\s*/u,''));
       if(!h.race){errors.push(`${no}行目：レース名が読み取れません。`);cur=null;return}
       if(!period){errors.push(`${no}行目：「${h.race}」の開催時期が分かりません（「開催時期の指定がないとき」を入れてください）。`);cur=null;threadCur='skip';return}
@@ -1046,7 +1058,7 @@ function parseBulkResults(text,def){
       const race=line.slice(1).trim();
       if(!race){errors.push(`${no}行目：レース名が空です。`);cur=null;return}
       if(!period){errors.push(`${no}行目：「${race}」の開催時期が分かりません（前の行に【開催時期】を書くか、「開催時期の指定がないとき」を入れてください）。`);cur=null;return}
-      cur={period,race,type,kind,results:[],line:no};recs.push(cur);return;
+      cur={period,race,type,kind,results:[],line:no,square:true};recs.push(cur);return;
     }
     if(!cur||cur.needsName){errors.push(`${no}行目：「${line}」の前に、レース名（■）がありません。`);return}
     // 1行に複数人が並んだ行（「1着　A／2着　B／3着　C」）は、カッコの外の「／」で分ける
