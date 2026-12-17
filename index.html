@@ -434,20 +434,30 @@ function normalize(o){
   const d=emptyDb();
   if(!o||typeof o!=='object')throw new Error('データの形式が正しくありません');
   if(!Array.isArray(o.records))throw new Error('records（記録）が見つかりません');
-  d.records=o.records.map(r=>({
+  // 壊れた行（null や文字だけの行）は読み飛ばす（1件のせいで全部の記録が読めなくならないように）
+  const isObj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+  d.records=o.records.filter(isObj).map(r=>({
     id:String(r.id||uid()),
     period:String(r.period??'').trim(),
     race:String(r.race??'').trim(),
     // 種類：記録ごとに持つ（古いデータは、以前の「時期ごとの種類」があればそれを使い、なければ本編）
     kind:(r.kind==='pre'||r.kind==='main')?r.kind:((o.periodKinds&&o.periodKinds[String(r.period??'').trim()]==='pre')?'pre':'main'),
     type:TYPES.includes(r.type)?r.type:'対象レース',
-    results:(Array.isArray(r.results)?r.results:[]).map(x=>({rank:String(x.rank??'').trim(),name:String(x.name??'').trim(),note:String(x.note??'').trim()}))
+    results:(Array.isArray(r.results)?r.results:[]).filter(isObj).map(x=>({rank:String(x.rank??'').trim(),name:String(x.name??'').trim(),note:String(x.note??'').trim()}))
   }));
   d.periods=Array.isArray(o.periods)?o.periods.map(String):[];
   d.records.forEach(r=>{if(!d.periods.includes(r.period))d.periods.push(r.period)});
-  d.mgr=o.mgr&&typeof o.mgr==='object'?o.mgr:null;
+  d.mgr=normalizeMgr(o.mgr);
   d.members=uniqStrings(o.members);
   return d;
+}
+// マネージャーから取り込んだ候補を、使う形（配列・文字）にそろえる。形がおかしいと、画面が開けなくなるため。
+function normalizeMgr(m){
+  if(!m||typeof m!=='object'||Array.isArray(m))return null;
+  const strs=a=>(Array.isArray(a)?a:[]).filter(x=>typeof x==='string'||typeof x==='number').map(String);
+  const rt=m.raceTypes&&typeof m.raceTypes==='object'&&!Array.isArray(m.raceTypes)?Object.fromEntries(Object.entries(m.raceTypes).filter(([,t])=>TYPES.includes(t))):{};
+  const entries=(Array.isArray(m.entries)?m.entries:[]).filter(e=>e&&typeof e==='object').map(e=>({turn:String(e.turn??''),race:String(e.race??''),type:TYPES.includes(e.type)?e.type:'対象レース',name:String(e.name??'')})).filter(e=>e.turn&&e.race&&e.name);
+  return {...m,turns:strs(m.turns),races:strs(m.races),names:strs(m.names),raceTypes:rt,entries};
 }
 function save(){
   try{localStorage.setItem(KEY,JSON.stringify(db));return true}
@@ -538,12 +548,12 @@ $('saveRec').onclick=()=>{
   const dup=db.records.find(x=>x.period===period&&x.race===race&&x.kind===kind&&x.id!==editingId);
   if(dup&&!confirm(`「${period}」の「${race}」はすでに記録があります。別の記録として追加しますか？`))return;
   if(!db.periods.includes(period))db.periods.push(period);
-  if(editingId){
-    const rec=db.records.find(x=>x.id===editingId);
-    Object.assign(rec,{period,race,type,kind,results});
-  }else db.records.push({id:uid(),period,race,type,kind,results});
+  // 編集中の記録が、取り込みの取り消しなどで消えていたときは、新しい記録として保存する
+  const rec=editingId?db.records.find(x=>x.id===editingId):null;
+  if(rec)Object.assign(rec,{period,race,type,kind,results});
+  else db.records.push({id:uid(),period,race,type,kind,results});
   if(!save())return;
-  const msg=editingId?'記録を更新しました。':'記録を保存しました。';
+  const msg=rec?'記録を更新しました。':editingId?'編集していた記録が見つからなかったため（取り込みの取り消しなどで消えたため）、新しい記録として保存しました。':'記録を保存しました。';
   resetForm(true);renderAll();setStatus('recStatus',msg);
 };
 function resetForm(keepPeriod){
@@ -889,7 +899,7 @@ $('renRun').onclick=()=>{
 };
 
 // ---- 戦績の一括取り込み ----
-let bulkParsed=null,bulkBackup=null;
+let bulkParsed=null,bulkBackup=null,bulkAfter=null;
 const BULK_SAMPLE=`◆プレ・オープニング
 【ジュニア6月後半】
 ■アルテミスS
@@ -924,6 +934,8 @@ function threadRaceTitle(line){
   t=t.replace(/\s*(?:最終結果|途中経過[（(][^）)]*[）)]|結果)\s*$/u,'').trim();
   const m=t.match(/^【(.*?)(?:】|$)/u);if(m)t=m[1];else t=t.replace(/^【/,'').replace(/】.*$/,'');
   t=t.trim();
+  // ダイスツールでレース名を付けなかったときの見出し（【結果】【最終結果】「ダイスレース」）は、レース名なしとして扱う
+  if(/^(?:ダイスレース\s*)?(?:最終結果|結果|途中経過(?:[（(][^）)]*[）)])?)?$/u.test(t))t='';
   const overseas=/海外/.test(t);
   // 末尾の（GⅢ）（海外ＧⅠ）などの格を外す（閉じかっこが欠けていても外す）
   const g=t.match(/^(.+?)\s*[（(]([^（()）]*)[）)]?\s*$/u);
@@ -960,6 +972,8 @@ function normalizeDiceToolText(text){
     // マークダウン形式の見出し「**レース名**」
     if((m=line.match(/^\*\*(.+)\*\*$/))){dice=true;return `🏆 【${m[1].trim()}】 結果`}
     if(/^[◆▼■]/.test(line)||/^【[^】]+】$/.test(line)){dice=false;return raw}
+    // レース名の無いマークダウン形式（表の見出しの行から始まる）
+    if(!dice&&/^\|.*キャラクター名.*\|$/.test(line)){dice=true;return '🏆 【】 結果'}
     if(!dice)return raw;
     // マークダウン形式の表
     if(line.startsWith('|')){
@@ -977,7 +991,8 @@ function normalizeDiceToolText(text){
       const name=m[3].replace(/[（(]同着判定[^）)]*[）)]\s*$/,'');
       return fmt(m[1],m[2],name,pts,rollOf(m[3]));
     }
-    if(/^総合計\s*[:：]/.test(line)||/^[•・]\s*\d+区間目/.test(line))return SEP;
+    // 詳細形式の内訳の行（「• 区間名: 8pt (3+4)」「• 区間名: 記録なし」「• 前区間まで: 12pt」「累計推移: 12→27」）
+    if(/^総合計\s*[:：]/.test(line)||/^累計推移\s*[:：]/.test(line)||/^[•・]\s*\d+区間目/.test(line)||/^[•・].*[:：]\s*(?:-?\d+\s*pt\b|記録なし)/.test(line))return SEP;
     // 枠付き形式「🥈 2位タイ 名前 : 19pt (同着: 4) [19]」・コンパクト形式「2位T 名前 19pt (1D5:4) [19]」
     const body=line.replace(/^[🥇🥈🥉\s　]+/u,'');
     if((m=body.match(/^(\d+)\s*(?:位|着)(タイ|T)?[\s　]+(.+?)\s*(?:[:：]\s*)?(-?\d+)\s*pt(.*)$/u))&&!/^[:：]/.test(m[3]))
@@ -1006,9 +1021,9 @@ function parseBulkResults(text,def){
     // スレの結果の見出し：🏆付き、または次の行が区切り線か「1着:」の行
     if(line.includes('🏆')||(/^【/.test(line)&&(isSep(nextLine(i))||threadRankRe.test(nextLine(i))||chakusaRe.test(nextLine(i))||/^[0-9０-９]+\s*[.．]/.test(nextLine(i))||!/】$/.test(line)))){
       const h=threadRaceTitle(line);
-      if(!h.race){errors.push(`${no}行目：レース名が読み取れません。`);cur=null;return}
-      if(!period){errors.push(`${no}行目：「${h.race}」の開催時期が分かりません（「開催時期の指定がないとき」を入れてください）。`);cur=null;threadCur='skip';return}
-      cur={period,race:h.race,type:h.overseas?'海外レース':type,kind,results:[],line:no};recs.push(cur);threadCur=true;return;
+      if(!period){errors.push(`${no}行目：「${h.race||'レース名の無い結果'}」の開催時期が分かりません（「開催時期の指定がないとき」を入れてください）。`);cur=null;threadCur='skip';return}
+      // レース名が無い見出し（ダイスツールでレース名を付けなかったとき）は、確認の画面でレース名を入れてもらう
+      cur={period,race:h.race,type:h.overseas?'海外レース':type,kind,results:[],line:no,...(h.race?{}:{needsName:true})};recs.push(cur);threadCur=true;return;
     }
     let chakusa=false;
     if((m=line.match(chakusaRe))){
@@ -1022,7 +1037,8 @@ function parseBulkResults(text,def){
     if(m){
       if(threadCur==='skip')return;
       // ■のレースのすぐ下に「1着 名前 (69) アタマ」の形が続くときは、そのレースに入れる
-      if(chakusa&&cur&&cur.square&&!threadCur&&!cur.results.length)threadCur=true;
+      // 「1着: 名前」「1. 名前」の形も同じ（■のレース名が消えて、レース名をもう一度聞かれないように）
+      if(cur&&cur.square&&!threadCur&&!cur.results.length)threadCur=true;
       // レース名の無い結果が続けて貼られたとき：着順が前の行より小さくなったら、次のレースとして分ける
       if(chakusa&&cur&&threadCur&&cur.needsName&&cur.results.length&&Number(z2h(m[1]))<Number(cur.results[cur.results.length-1].rank))threadCur=false;
       if(!cur||!threadCur){
@@ -1145,14 +1161,20 @@ $('bulkImport').onclick=()=>{
     added++;
   });
   if(!save()){db=normalize(JSON.parse(bulkBackup));bulkBackup=null;renderAll();return}
+  bulkAfter=JSON.stringify(db);
   bulkParsed=null;$('bulkImport').disabled=true;$('bulkUndo').style.display='';
   renderAll();
   setStatus('bulkStatus',`取り込みました：追加 ${added}件`+(replaced?`／置き換え ${replaced}件`:'')+(skipped?`／取り込まなかった ${skipped}件`:'')+'。「記録一覧」で確認できます。');
 };
 $('bulkUndo').onclick=()=>{
   if(!bulkBackup)return;
+  // 取り込んだあとに、記録の保存・削除などをしていたら取り消さない（取り消すと、そのあとの変更まで消えてしまうため）
+  if(JSON.stringify(db)!==bulkAfter){
+    bulkBackup=null;bulkAfter=null;$('bulkUndo').style.display='none';
+    return setStatus('bulkStatus','取り込んだあとに記録が変わっているため、取り消せません（取り消すと、そのあとの変更も消えてしまうため）。直したい記録は「記録一覧」から直してください。',true);
+  }
   if(!confirm('直前の一括取り込みを取り消して、取り込む前の状態に戻します。よろしいですか？'))return;
-  db=normalize(JSON.parse(bulkBackup));bulkBackup=null;save();
+  db=normalize(JSON.parse(bulkBackup));bulkBackup=null;bulkAfter=null;save();
   $('bulkUndo').style.display='none';$('bulkResult').innerHTML='';renderAll();
   setStatus('bulkStatus','取り込む前の状態に戻しました。');
 };
