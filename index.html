@@ -48,6 +48,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .sheet-export{border:1px solid var(--rec-border);border-radius:8px;padding:6px 10px;margin:10px 0 4px;background:var(--rec-bg)}
 .sheet-export>summary{font-size:14px}
 .editing{outline:3px solid #f0b429}
+.just-saved{outline:3px solid #2f9e44}
 details summary{cursor:pointer;font-weight:bold}
 [hidden]{display:none!important}
 #tabs{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;gap:6px;padding:8px var(--edge)}
@@ -190,6 +191,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <div><label for="listQuery">名前・レース名で探す</label><input id="listQuery" type="text" placeholder="例：サンプル、皐月賞"></div>
 </div>
 <div class="actions"><button type="button" class="small" id="listOpenAll">すべて開く</button><button type="button" class="small" id="listCloseAll">すべて閉じる</button><span id="listCount" class="muted" style="align-self:center"></span></div>
+<div id="listStatus" class="status"></div>
 <div id="recList"></div>
 </section>
 
@@ -315,7 +317,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 
 <details><summary>記録の編集・削除</summary>
 <ul>
-<li>「記録一覧」で、記録ごとの「編集」を押すと、「記録入力」タブに内容が出ます。直して「変更を保存」を押します。</li>
+<li>「記録一覧」で、記録ごとの「編集」を押すと、「記録入力」タブに内容が出ます。直して「変更を保存」を押します。保存すると「記録一覧」のその記録に戻り、何を保存したかと、着順に入っている人数を知らせます。</li>
 <li>「削除」は、確認のあとで消えます。元に戻せないので、大事なデータは先にJSONで保存しておくと安心です。</li>
 <li>一覧が長いときは、開催時期や種類で絞り込んだり、名前・レース名で探したりできます。</li>
 <li>着順と名前は横に並び、画面の幅で折り返します（スマホは2列、PCは3列ほど）。備考は名前の下に小さく出ます。</li>
@@ -573,8 +575,18 @@ $('fillEntries').onclick=()=>{
   setStatus('recStatus',`${add.length}名を入れました。着順を正しい数字に直してください。`);
 };
 
+// 最後に保存した記録の知らせ（保存したあと、空になった入力欄で「保存」を押したときに、エラーではなくこれを出す）
+let lastSavedMsg='';
+// 保存した記録の知らせ：何を保存したかと、着順に入っている人数（1人だけのときもはっきり分かるように）
+function savedMessage(rec,before){
+  const n=rec.results.length;
+  const who=n===1?`着順に入っているのは1人です（${rankLabel(rec.results[0].rank)}　${rec.results[0].name}）`:`着順に入っているのは${n}人です`;
+  return `「${rec.period}／${rec.race}」を保存しました。${who}${before!=null&&before!==n?`（編集前は${before}人）`:''}。`;
+}
 $('saveRec').onclick=()=>{
   const period=$('period').value.trim(),race=$('race').value.trim();
+  // 保存したあとの空の入力欄で押したときは、エラーにせず、保存済みであることを知らせる
+  if(!editingId&&!race&&!rowsData.some(r=>r.name.trim())&&lastSavedMsg)return setStatus('recStatus',`${lastSavedMsg}入力欄は、次の記録のために空にしてあります。`);
   if(!period)return setStatus('recStatus','開催時期を入力してください。',true);
   if(!race)return setStatus('recStatus','レース名を入力してください。',true);
   const type=TYPES.includes($('raceType').value)?$('raceType').value:(TYPES.includes(formType)?formType:'対象レース');
@@ -587,11 +599,20 @@ $('saveRec').onclick=()=>{
   if(!db.periods.includes(period))db.periods.push(period);
   // 編集中の記録が、取り込みの取り消しなどで消えていたときは、新しい記録として保存する
   const rec=editingId?db.records.find(x=>x.id===editingId):null;
+  const before=rec?rec.results.length:null;
+  let saved=rec;
   if(rec)Object.assign(rec,{period,race,type,kind,results});
-  else db.records.push({id:uid(),period,race,type,kind,results});
+  else{saved={id:uid(),period,race,type,kind,results};db.records.push(saved)}
   if(!save())return;
-  const msg=rec?'記録を更新しました。':editingId?'編集していた記録が見つからなかったため（取り込みの取り消しなどで消えたため）、新しい記録として保存しました。':'記録を保存しました。';
+  const msg=(!rec&&editingId?'編集していた記録が見つからなかったため（取り込みの取り消しなどで消えたため）、新しい記録として保存しました。':'')+savedMessage(saved,before);
+  lastSavedMsg=msg;
   resetForm(true);renderAll();setStatus('recStatus',msg);
+  // 「記録一覧」の「編集」から直したときは、記録一覧のその記録に戻る（直した結果がすぐ見えるように）
+  if(rec){
+    showTab('list');setStatus('listStatus',msg);
+    const el=[...document.querySelectorAll('[data-recid]')].find(x=>x.dataset.recid===rec.id);
+    if(el){el.classList.add('just-saved');el.scrollIntoView({block:'center'});setTimeout(()=>el.classList.remove('just-saved'),4000)}
+  }
 };
 function resetForm(keepPeriod){
   const p=$('period').value;
@@ -621,7 +642,7 @@ function drawList(){
   if(!db.records.length){$('recList').innerHTML='<p class="muted">まだ記録がありません。</p>';$('listCount').textContent='';return}
   let total=0,html='';
   listShownGroups().forEach(({g,recs})=>{total+=recs.length;
-    html+=`<details class="period-group" open><summary>${esc(g.period)}　<span class="pill">${KIND_LABEL[g.kind]}</span>　<span class="muted">（${recs.length}件）</span></summary>${recs.map(r=>`<div class="rec"><b>${esc(r.race)}</b> <span class="muted">［${esc(typeOf(r))}］</span>
+    html+=`<details class="period-group" open><summary>${esc(g.period)}　<span class="pill">${KIND_LABEL[g.kind]}</span>　<span class="muted">（${recs.length}件）</span></summary>${recs.map(r=>`<div class="rec" data-recid="${esc(r.id)}"><b>${esc(r.race)}</b> <span class="muted">［${esc(typeOf(r))}］</span>
 <ol${r.results.length>=WRAP_FROM?' class="wrap"':''}>${sortedResults(r.results).map(x=>`<li>${esc(rankLabel(x.rank))}　${esc(x.name)}${x.note?`<span class="muted nt">（${esc(x.note)}）</span>`:''}</li>`).join('')}</ol>
 <button class="small" data-edit="${esc(r.id)}">編集</button> <button class="small danger" data-rm="${esc(r.id)}">削除</button></div>`).join('')}</details>`;
   });
@@ -641,7 +662,7 @@ $('recList').addEventListener('click',e=>{
     rowsData=r.results.map(x=>({...x}));drawRows();
     $('cancelEdit').style.display='';$('saveRec').textContent='変更を保存';
     showTab('input');const sec=$('secForm');sec.classList.add('editing');sec.scrollIntoView({behavior:'smooth'});
-    setStatus('recStatus','「'+r.period+'／'+r.race+'」を編集中です。');
+    setStatus('recStatus','「'+r.period+'／'+r.race+'」を編集中です。');setStatus('listStatus','');
   }
   if(rm){
     const r=db.records.find(x=>x.id===rm);if(!r)return;
