@@ -195,6 +195,54 @@ const short=x=>JSON.stringify(x).slice(0,300);
   }
 }
 
+// ---- 3e. 空行を入れずに続けたレース名・すでにある記録に着順を足す（12/20 追加） ----
+{
+  const app=loadApp();
+  const el=id=>app.ctx.document.getElementById(id);
+  const P=(text,def={})=>app.ctx.parseBulkResults(text,{period:'',kind:'pre',type:'対象レース',ptsNote:false,records:app.run('db.records'),...def});
+  const brief=r=>r.recs.map(x=>`${x.period}/${x.race}:`+x.results.map(y=>y.rank+y.name).join(','));
+  const first='◆プレ・オープニング\n6月後半\n・メイクデビュー\nハクタイジコガネ　1着\n\n12月後半\n・ホープフルステークス（GⅠ）\nネネキリキツネビ\n\n1月前半\n・シンザン記念\nハクタイジコガネ　1着';
+  const later=first+'\nホープフルステークス\n1着　ライバルウマ娘B\n2着　ライバルウマ娘A\n3着　ネネキリキツネビ';
+  // まだ記録が無いとき：同じテキストの中のホープフルステークス（GⅠ）（12月後半）としてまとめて読む
+  {const r=P(later);const got=brief(r);
+   check('取り込み：空行なしで続けたレース名を、新しいレースとして読む（名前にしない）',r.errors.length===0&&JSON.stringify(got)===JSON.stringify(['6月後半/メイクデビュー:1ハクタイジコガネ','12月後半/ホープフルステークス（GⅠ）:着順なしネネキリキツネビ','1月前半/シンザン記念:1ハクタイジコガネ','12月後半/ホープフルステークス（GⅠ）:1ライバルウマ娘B,2ライバルウマ娘A,3ネネキリキツネビ']),`${short(r.errors)} ${short(got)}`);
+   check('取り込み：続けたレース名と開催時期の読み替えを、確認の画面で知らせる',r.warns.some(w=>w.includes('新しいレース名として読みます'))&&r.warns.some(w=>w.includes('12月後半／ホープフルステークス（GⅠ）')),short(r.warns))}
+  // 1回目を取り込み、2回目を「着順を足す・直す」で取り込むと、ホープフルステークスに着順が入り、シンザン記念は1人のまま
+  el('bulkText').value=first;el('bulkPeriod').value='';el('bulkKind').value='pre';el('bulkType').value='対象レース';el('bulkDup').value='skip';
+  el('bulkPreview').onclick();el('bulkImport').onclick();
+  check('足す：1回目の取り込みで3レース',app.run('db.records.length')===3,short(app.run('db.records')));
+  // 開催時期を書かずにレース名だけ貼っても、すでにある記録から開催時期を探す
+  {const r=P('ホープフルステークス\n1着　ライバルウマ娘B\n2着　ライバルウマ娘A\n3着　ネネキリキツネビ');
+   check('取り込み：開催時期の無いレースは、すでにある同じレース名の記録の開催時期とレース名にそろえる',r.errors.length===0&&JSON.stringify(brief(r))===JSON.stringify(['12月後半/ホープフルステークス（GⅠ）:1ライバルウマ娘B,2ライバルウマ娘A,3ネネキリキツネビ']),`${short(r.errors)} ${short(brief(r))}`)}
+  el('bulkText').value=later;el('bulkDup').value='skip';el('bulkPreview').onclick();
+  check('足す：「取り込まない」のままだと、「着順を足す・直す」にするよう知らせる',el('bulkResult').innerHTML.includes('「着順を足す・直す」にして'),short(el('bulkResult').innerHTML));
+  el('bulkDup').value='merge';el('bulkPreview').onclick();
+  check('足す：確認の画面に、直す人・足す人が出る',el('bulkResult').innerHTML.includes('着順を直す：ネネキリキツネビ')&&el('bulkResult').innerHTML.includes('足す：ライバルウマ娘B、ライバルウマ娘A'),short(el('bulkResult').innerHTML));
+  el('bulkImport').onclick();
+  const recs=app.run('db.records');
+  const hope=recs.find(x=>x.race==='ホープフルステークス（GⅠ）'),shin=recs.find(x=>x.race==='シンザン記念');
+  check('足す：ホープフルステークスの着順が入り、ライバルウマ娘が足される',recs.length===3&&JSON.stringify(app.ctx.sortedResults(hope.results).map(y=>y.rank+y.name))===JSON.stringify(['1ライバルウマ娘B','2ライバルウマ娘A','3ネネキリキツネビ']),short(hope));
+  check('足す：シンザン記念は1人のまま',shin.results.length===1&&shin.results[0].name==='ハクタイジコガネ',short(shin));
+  // もう一度同じものを取り込んでも変わらない。「着順なし」で、入っている着順を消さない
+  el('bulkText').value=later;el('bulkPreview').onclick();el('bulkImport').onclick();
+  const hope2=app.run('db.records').find(x=>x.race==='ホープフルステークス（GⅠ）');
+  check('足す：同じものをもう一度取り込んでも変わらない（「着順なし」で着順を消さない）',hope2.results.length===3&&hope2.results.find(y=>y.name==='ネネキリキツネビ').rank==='3',short(hope2));
+  // 取り消すと、足す前に戻る
+  el('bulkUndo').onclick();
+  check('足す：取り消すと、ひとつ前の取り込みのあとに戻る',app.run('db.records').find(x=>x.race==='ホープフルステークス（GⅠ）').results.length===3,short(app.run('db.records')));
+}
+{
+  const app=loadApp();
+  const P=(text,def={})=>app.ctx.parseBulkResults(text,{period:'第1ターン',kind:'main',type:'対象レース',ptsNote:false,...def});
+  const brief=r=>r.recs.map(x=>`${x.race}:`+x.results.map(y=>y.rank+y.name).join(','));
+  // レース名らしい言葉が無くても、すぐ下で1着に戻るなら新しいレース
+  {const r=P('有馬記念\nA　1着\nB　2着\nサクラ\n1着　C');check('取り込み：着順が1着に戻るところで、新しいレースに分ける',JSON.stringify(brief(r))===JSON.stringify(['有馬記念:1A,2B','サクラ:1C']),short(brief(r)))}
+  // 名前だけの行が続く形は、今までどおり名前として読む
+  {const r=P('有馬記念\nA　1着\nサクラ\nB　3着');check('取り込み：途中の着順の無い名前は、今までどおり名前として読む',JSON.stringify(brief(r))===JSON.stringify(['有馬記念:1A,着順なしサクラ,3B']),short(brief(r)))}
+  // レース名らしい名前だけの行は、確認の画面で「レース名では？」と知らせる
+  {const r=P('有馬記念\nA　1着\nホープフルステークス');check('取り込み：レース名らしい名前だけの行は「レース名ではありませんか」と知らせる',r.warns.some(w=>w.includes('レース名ではありませんか')),short(r.warns))}
+}
+
 // ---- 4. 戦績出力のテキストを貼り戻すと、同じ記録に戻る ----
 {
   const app=loadApp();

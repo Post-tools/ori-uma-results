@@ -164,6 +164,8 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 ハクタイジコガネ　1着</pre>
 <p class="muted" style="margin:0 0 2px">・<b>レース名と参加者名は、別の行に分けて書くと読み込めます。</b>1行にまとめて書くと、どこまでがレース名か分からないため読めません。</p>
 <p class="muted" style="margin:0 0 2px">・「どのレースの結果か分かりません」と出たときは、レース名の行頭に「■」を付けると確実に読めます。距離や格（GⅠなど）は付けなくても読めます（付けたときは、レース名の一部として記録します）。</p>
+<p class="muted" style="margin:0 0 2px">・レースの間には空行を入れてください。空行を入れずに続けたときは、レース名らしい行（「◯◯ステークス」「◯◯記念」など）や、すぐ下で1着に戻る行を、新しいレース名として読み、確認の画面で知らせます。</p>
+<p class="muted" style="margin:0 0 2px">・<b>あとから着順が分かったとき：</b>同じレースの結果を「ホープフルステークス」の行と「1着　名前」の行で貼り、「同じ記録（…）がすでにあるとき」を「着順を足す・直す」にして取り込みます。同じ名前の人は新しい着順になり、いない人は足されます（「着順なし」の行で、入っている着順は消えません）。開催時期を書かなくても、すでにある同じレース名の記録を探して、その開催時期に入れます。</p>
 <p class="muted" style="margin:0">形1・形2・形3は、まぜて貼ることもできます。</p>
 </details>
 <div class="actions"><button id="bulkSampleThread" type="button">見本を入れる（スレの結果）</button><button id="bulkSample" type="button">見本を入れる（戦績出力のテキストの形）</button></div>
@@ -171,7 +173,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <div><label for="bulkPeriod">開催時期の指定がないときの開催時期（任意）</label><input id="bulkPeriod" type="text" placeholder="例：第1ターン"></div>
 <div><label for="bulkKind">種類の指定がないとき</label><select id="bulkKind"><option value="main">本編</option><option value="pre">プレ・オープニング</option></select></div>
 <div><label for="bulkType">区分の指定がないとき（本編の記録に使います）</label><select id="bulkType"><option>対象レース</option><option>対象外レース</option><option>海外レース</option></select></div>
-<div><label for="bulkDup">同じ記録（種類・開催時期・レース名が同じもの）がすでにあるとき</label><select id="bulkDup"><option value="skip">取り込まない（いまの記録を残す）</option><option value="replace">置き換える（着順を新しい内容にする）</option><option value="add">別の記録として追加する</option></select></div>
+<div><label for="bulkDup">同じ記録（種類・開催時期・レース名が同じもの）がすでにあるとき</label><select id="bulkDup"><option value="skip">取り込まない（いまの記録を残す）</option><option value="merge">着順を足す・直す（同じ名前の人は新しい着順に、いない人は足す）</option><option value="replace">置き換える（着順を新しい内容にする）</option><option value="add">別の記録として追加する</option></select></div>
 </div>
 <p class="muted" style="margin:0 0 4px">種類がプレ・オープニングの記録は、区分もプレ・オープニングになります（対象レース・対象外レース・海外レースには分けません）。</p>
 <label><input id="bulkPtsNote" type="checkbox"> スレの結果の合計ポイント（pt）と同着判定の出目を、備考に入れる</label>
@@ -373,6 +375,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <li>内容がよければ「この内容で取り込む」を押します。取り込むと、確認の画面は記録した内容に変わり、入力欄は空になります（次の結果をすぐ貼れます）。やめるときは「取り込みをやめる」を押します（何も保存されず、貼り付けたテキストは残ります）。</li>
 </ol>
 <p>取り込んだ直後は、「直前の取り込みを取り消す」で元に戻せます。取り消すと、取り込んだテキストが入力欄に戻ります。「見本を入れる」で、すぐ試せます。</p>
+<p><b>あとから着順が分かったとき：</b>同じレースの結果を「ホープフルステークス」の行と「1着　名前」の行で貼り、「同じ記録（…）がすでにあるとき」を「着順を足す・直す」にして取り込みます。同じ名前の人は新しい着順になり、いない人は足されます（「着順なし」の行で、入っている着順は消えません）。開催時期を書かなくても、すでにある同じレース名の記録を探して、その開催時期に入れます。確認の画面に、着順を直す人・足す人が出ます。</p>
 <p class="muted">注意：戦績出力のテキストで備考にカッコが付く形（例：「サンプル（15pt）」）は、取り込み時に、最後のカッコの中を備考として読み取ります。名前の最後に「（NPC）」のようなカッコが付く名前は、備考として扱われます。そのような名前は、「1レースずつ手で入力する」から入れてください。</p>
 </details>
 
@@ -1040,6 +1043,23 @@ const NO_RANK='着順なし';
 // 文字の着順（「競走中止　名前」「名前　競走中止」）として読む言葉
 const TEXT_RANKS='着順なし|競走中止|出走取消|競走除外|中止|取消|除外|失格|降着';
 // 開催時期だけの行（「12月後半」「ジュニア級6月後半」「第1ターン」など）なら、その開催時期を返す
+// レース名らしい言葉（「◯◯ステークス」「◯◯記念」「◯◯賞」「（GⅠ）」など）。続けて貼ったレース名を、名前と読みまちがえないために使う
+const RACE_WORD_RE=/(ステークス|記念|賞|杯|カップ|特別|ダービー|オークス|デビュー|未勝利|新馬|ジャンプ|トライアル|[SＳ]$|[（(][^（()）]*(?:[GＧ][ⅠⅡⅢIＩ1-3１-３]|Jpn|ＪＰＮ|OP|ＯＰ|重賞|オープン|リステッド|L|Ｌ)[^（()）]*[）)])/u;
+// レース名をくらべるための形（行頭の印・末尾の（GⅠ）などの格・空白を外し、全角と半角をそろえる）
+const raceNorm=t=>String(t||'').normalize('NFKC').replace(/^[■・●○◎◇★☆＊*•\-－\s]+/u,'').replace(/\s*\([^()]*\)\s*$/u,'').replace(/\s/g,'');
+// すでにある記録に、取り込む着順を足す・直す（同じ名前の人は新しい着順にし、いない人は足す。「着順なし」では今の着順を消さない）
+function mergeResults(base,add){
+  const results=base.map(x=>({...x})),changed=[],added=[];
+  add.forEach(n=>{
+    const e=results.find(x=>x.name===n.name);
+    if(!e){results.push({...n});added.push(n.name);return}
+    let ch=false;
+    if(n.rank&&n.rank!==NO_RANK&&e.rank!==n.rank){e.rank=n.rank;ch=true}
+    if(n.note&&e.note!==n.note){e.note=n.note;ch=true}
+    if(ch)changed.push(n.name);
+  });
+  return {results,changed,added};
+}
 function bulkPeriodLine(line){
   const t=line.replace(/^[・●○◎◇★☆＊*•]+[\s　]*/u,'').replace(/[:：]$/,'').trim();
   if(/^(?:(?:ジュニア|クラシック|シニア)級?[\s　]*|[0-9０-９]+年目?[\s　]*)?[0-9０-９]{1,2}月[\s　]*(?:前半|後半|上旬|中旬|下旬|第[0-9０-９]週)?$/u.test(t))return t;
@@ -1156,8 +1176,21 @@ function parseBulkResults(text,def){
     if(wantRace||((!cur||cur.needsName)&&!rowLike(line))){
       const race=line.replace(/^[・●○◎◇★☆＊*•\-－]+[\s　]*/u,'').trim();
       if(!race){errors.push(`${no}行目：レース名が読み取れません。`);cur=null;return}
-      if(!period){errors.push(`${no}行目：「${race}」の開催時期が分かりません（レース名の前の行に「12月後半」や【第1ターン】のように開催時期を書くか、「開催時期の指定がないとき」を入れてください）。`);cur=null;skipRows=true;return}
-      cur={period,race,type,kind,results:[],line:no,plain:true};recs.push(cur);return;
+      // 開催時期が無いときも読み進め、あとで、すでにある同じレース名の記録から開催時期を探す
+      cur={period,race,type,kind,results:[],line:no,plain:true,fresh:wantRace};recs.push(cur);return;
+    }
+    // 空行を入れずに次のレースを続けたとき：着順の行のあとの、着順の無い行で、すぐ下が着順の行なら、
+    // レース名らしい言葉があるか、すでにあるレース名か、下の行で着順が1着に戻るときは、新しいレース名として読む
+    if(cur&&!cur.needsName&&cur.results.length&&!rowLike(line)&&splitRowLine(line).length===1){
+      const nx=(lines[i+1]||'').trim();
+      const knownRace=[...(Array.isArray(def.records)?def.records:[]),...recs].some(x=>x&&x.race&&raceNorm(x.race)===raceNorm(line));
+      const backTo1=/(?:^|[^0-9０-９])[1１]\s*(?:着|位)/u.test(nx)&&cur.results.some(x=>x.rank==='1');
+      if(nx&&rowLike(nx)&&(RACE_WORD_RE.test(line)||knownRace||backTo1)){
+        const race=line.replace(/^[・●○◎◇★☆＊*•\-－]+[\s　]*/u,'').trim();
+        cur={period,race,type,kind,results:[],line:no,plain:true,joined:true};recs.push(cur);
+        warns.push(`${no}行目：「${race}」は、すぐ上のレースの続きではなく、新しいレース名として読みます（レースの間には空行を入れると確実です）。`);
+        return;
+      }
     }
     if(!cur||cur.needsName){errors.push(`${no}行目：「${line}」が、どのレースの結果か分かりません。この行のすぐ上にレース名の行を書いてください（例：「■ホープフルステークス」。レース名の行頭に■を付けると、確実にレース名として読みます）。レース名と参加者名は、別の行に分けて書いてください。`);return}
     // 1行に複数人が並んだ行（「1着　A／2着　B／3着　C」）は、カッコの外の「／」で分ける
@@ -1185,17 +1218,43 @@ function parseBulkResults(text,def){
     else{
       // 着順の無い行（名前だけ）
       name=rest;rank=NO_RANK;
-      if(name)warns.push(`${no}行目：「${name}」に着順が書かれていないため、着順を「${NO_RANK}」として記録します（あとで「記録一覧」の「編集」で直せます）。`);
+      if(name&&RACE_WORD_RE.test(name))warns.push(`${no}行目：「${name}」はレース名ではありませんか？ いまは着順の無い名前として読んでいます。レース名なら、この行の前に空行を入れ、着順の行をこの行の下に書いてください。`);
+      else if(name)warns.push(`${no}行目：「${name}」に着順が書かれていないため、着順を「${NO_RANK}」として記録します（あとで「記録一覧」の「編集」で直せます）。`);
     }
     name=String(name||'').trim();
     if(!name){errors.push(`${no}行目：名前が読み取れません。`);return}
     cur.results.push({rank:toRank(rank),name,note});
   }
-  const empty=recs.filter(r=>!r.results.length);
+  // 記号の無いレース名：すでにある記録（または同じテキストの中）に同じレース名があれば、レース名の書き方と開催時期をそろえる
+  const pool=[...(Array.isArray(def.records)?def.records:[]).filter(x=>x&&x.race),...recs.filter(x=>x.race&&x.period&&!x.plain)];
+  recs.forEach(r=>{
+    if(!r.plain)return;
+    const same=[...pool,...recs.filter(x=>x!==r&&x.plain&&x.period&&(x.fresh||!x.joined))].filter(x=>(x.kind||'main')===r.kind&&raceNorm(x.race)===raceNorm(r.race));
+    const here=same.find(x=>x.period===r.period);
+    if(r.period&&here){r.race=here.race;return}
+    const ps=[...new Set(same.map(x=>x.period))];
+    if((!r.fresh||!r.period)&&ps.length===1){
+      const to=same.find(x=>x.period===ps[0]);
+      warns.push(`${r.line}行目：「${r.race}」は開催時期が書かれていないため、すでにある「${ps[0]}／${to.race}」の記録として読みます。`);
+      r.period=ps[0];r.race=to.race;return;
+    }
+    if(!r.period){errors.push(`${r.line}行目：「${r.race}」の開催時期が分かりません（レース名の前の行に「12月後半」や【第1ターン】のように開催時期を書くか、「開催時期の指定がないとき」を入れてください）。`);r.results=[];r.noPeriod=true}
+  });
+  const empty=recs.filter(r=>!r.results.length&&!r.noPeriod);
   empty.forEach(r=>warns.push(`${r.line}行目：「${r.period}／${r.race}」に着順の行がありません（取り込みません）。`));
   return {recs:recs.filter(r=>r.results.length),errors,warns};
 }
 const bulkKey=r=>`${r.kind}|${r.period}|${r.race}`;
+// 「着順を足す・直す」で、すでにある記録のどこが変わるか（取り込む順に、テキストの中で重なる記録も合わせて見る）
+function bulkMergePlan(recs){
+  const sim=new Map();db.records.forEach(x=>{if(!sim.has(bulkKey(x)))sim.set(bulkKey(x),x.results.map(y=>({...y})))});
+  return recs.map(r=>{
+    const k=bulkKey(r);
+    if(!sim.has(k)){sim.set(k,r.results.map(y=>({...y})));return null}
+    const m=mergeResults(sim.get(k),r.results);sim.set(k,m.results);return m;
+  });
+}
+const mergeLabel=m=>m.changed.length||m.added.length?[m.changed.length?`着順を直す：${m.changed.join('、')}`:'',m.added.length?`足す：${m.added.join('、')}`:''].filter(Boolean).join('／'):'変わりません';
 const BULK_NONAME_HTML='<span class="warn">（レース名を入れてください）</span>';
 // 確認の画面でレース名を入れると、下の一覧のその行にもすぐ名前が出る（取り込むときにこの名前で記録される）
 $('bulkResult').addEventListener('input',ev=>{
@@ -1218,7 +1277,7 @@ $('bulkPreview').onclick=()=>{
   const text=$('bulkText').value;
   bulkParsed=null;$('bulkImport').disabled=true;
   if(!text.trim()){bulkClearPreview();return setStatus('bulkStatus','戦績のテキストを入力してください。',true)}
-  const r=parseBulkResults(text,{periods:db.periods,period:$('bulkPeriod').value,kind:$('bulkKind').value,type:$('bulkType').value,ptsNote:$('bulkPtsNote').checked});
+  const r=parseBulkResults(text,{records:db.records,periods:db.periods,period:$('bulkPeriod').value,kind:$('bulkKind').value,type:$('bulkType').value,ptsNote:$('bulkPtsNote').checked});
   const exist=new Set(db.records.map(bulkKey));
   const dupN=r.recs.filter(x=>exist.has(bulkKey(x))).length;
   const seen=new Map();r.recs.forEach(x=>seen.set(bulkKey(x),(seen.get(bulkKey(x))||0)+1));
@@ -1232,10 +1291,13 @@ $('bulkPreview').onclick=()=>{
     const total=r.recs.reduce((c,x)=>c+x.results.length,0);
     html+=`<p><b>取り込む内容：レース ${r.recs.length}件／着順 ${total}行／名前 ${names.size}名</b></p>`;
     const mode=$('bulkDup').value;
-    if(dupN)html+=`<p class="warn">すでにある記録と同じもの：${dupN}件（${mode==='skip'?'取り込みません':mode==='replace'?'置き換えます':'別の記録として追加します'}）</p>`;
+    const plan=bulkMergePlan(r.recs);
+    if(dupN)html+=`<p class="warn">すでにある記録と同じもの：${dupN}件（${mode==='skip'?'取り込みません':mode==='replace'?'置き換えます':mode==='merge'?'着順を足す・直す（下の一覧に、変わるところを出しています）':'別の記録として追加します'}）</p>`;
+    // 「取り込まない」のままだと、すでにある記録に着順を足せないので知らせる
+    if(mode==='skip'&&r.recs.some((x,i)=>exist.has(bulkKey(x))&&plan[i]&&(plan[i].changed.length||plan[i].added.length)))html+=`<p class="warn"><b>すでにある記録に、着順を足したり直したりできる内容があります。足すときは、上の「同じ記録（…）がすでにあるとき」を「着順を足す・直す」にして、もう一度「内容を確認する」を押してください。</b></p>`;
     if(inTextDup)html+=`<p class="warn">貼り付けたテキストの中に、同じ記録が重なっているもの：${inTextDup}件</p>`;
     if(unnamedN)html+=`<p class="warn"><b>レース名の無い結果が${unnamedN}件あります。下の欄にレース名を入れてから取り込んでください。</b></p><div>`+r.recs.map((x,i)=>x.needsName?`<div style="margin:6px 0"><label for="bulkName${i}">レース名（${esc(x.results.slice(0,3).map(y=>y.name).join('、'))}${x.results.length>3?' ほか':''}）</label><input id="bulkName${i}" data-bulkname="${i}" type="text" placeholder="例：皐月賞"></div>`:'').join('')+`</div>`;
-    html+=`<div style="max-height:260px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:4px 8px;margin-top:6px">`+r.recs.slice(0,200).map((x,i)=>`<div class="member-row"><span class="pill">${KIND_LABEL[x.kind]}</span><span>${esc(x.period)}</span><b${x.needsName?` data-bulkrow="${i}"`:''}>${x.needsName?BULK_NONAME_HTML:esc(x.race)}</b><span class="muted">［${esc(typeOf(x))}］${x.results.length}名${exist.has(bulkKey(x))?'　<span class="warn">（すでにあります）</span>':''}</span></div>`).join('')+(r.recs.length>200?`<p class="muted">ほか${r.recs.length-200}件</p>`:'')+`</div>`;
+    html+=`<div style="max-height:260px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:4px 8px;margin-top:6px">`+r.recs.slice(0,200).map((x,i)=>`<div class="member-row"><span class="pill">${KIND_LABEL[x.kind]}</span><span>${esc(x.period)}</span><b${x.needsName?` data-bulkrow="${i}"`:''}>${x.needsName?BULK_NONAME_HTML:esc(x.race)}</b><span class="muted">［${esc(typeOf(x))}］${x.results.length}名${exist.has(bulkKey(x))?`　<span class="warn">（すでにあります${mode==='merge'&&plan[i]?`：${esc(mergeLabel(plan[i]))}`:''}）</span>`:''}</span></div>`).join('')+(r.recs.length>200?`<p class="muted">ほか${r.recs.length-200}件</p>`:'')+`</div>`;
   }else if(!r.errors.length)html+='<p class="muted">取り込めるレースが見つかりませんでした。</p>';
   $('bulkResult').innerHTML=html;$('bulkCancel').hidden=false;
   if(r.errors.length)return setStatus('bulkStatus','エラーを直してから、もう一度「内容を確認する」を押してください。',true);
@@ -1255,9 +1317,10 @@ $('bulkImport').onclick=()=>{
   const mode=$('bulkDup').value,recs=bulkParsed.recs;
   if(!confirm(`レース ${recs.length}件を取り込みます。よろしいですか？\n（取り込んだ直後なら、「直前の取り込みを取り消す」で戻せます）`))return;
   bulkBackup=JSON.stringify(db);
-  let added=0,replaced=0,skipped=0;const done=[];
+  let added=0,replaced=0,skipped=0,merged=0;const done=[];
   recs.forEach(r=>{
     const ex=db.records.find(x=>bulkKey(x)===bulkKey(r));
+    if(ex&&mode==='merge'){const m=mergeResults(ex.results,r.results);ex.results=m.results;merged++;done.push([ex,m.changed.length||m.added.length?`着順を足した・直した（${mergeLabel(m)}）`:'変わらなかった（同じ内容）']);return}
     if(ex&&mode==='skip'){skipped++;done.push([r,'取り込まなかった（すでにあります）']);return}
     if(ex&&mode==='replace'){ex.type=r.type;ex.results=r.results.map(x=>({...x}));replaced++;done.push([r,'置き換えた']);return}
     done.push([r,'追加した']);
@@ -1273,7 +1336,7 @@ $('bulkImport').onclick=()=>{
   // 確認の画面（レース名の入力欄など）は閉じて、記録した内容に置き換える（古い確認の画面が残って、名前が入っていないように見えないように）
   $('bulkResult').innerHTML=`<p><b>記録した内容：</b></p><div style="max-height:260px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:4px 8px;margin-top:6px">`+done.slice(0,200).map(([x,how])=>`<div class="member-row"><span class="pill">${KIND_LABEL[x.kind]}</span><span>${esc(x.period)}</span><b>${esc(x.race)}</b><span class="muted">［${esc(typeOf(x))}］${x.results.length}名　${how}</span></div>`).join('')+(done.length>200?`<p class="muted">ほか${done.length-200}件</p>`:'')+`</div>`;
   renderAll();
-  setStatus('bulkStatus',`取り込みました：追加 ${added}件`+(replaced?`／置き換え ${replaced}件`:'')+(skipped?`／取り込まなかった ${skipped}件`:'')+'。「記録一覧」で確認できます。');
+  setStatus('bulkStatus',`取り込みました：追加 ${added}件`+(replaced?`／置き換え ${replaced}件`:'')+(merged?`／着順を足す・直す ${merged}件`:'')+(skipped?`／取り込まなかった ${skipped}件`:'')+'。「記録一覧」で確認できます。');
 };
 $('bulkCancel').onclick=()=>{
   bulkClearPreview();
