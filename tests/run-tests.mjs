@@ -18,7 +18,7 @@ function fakeElement(){
   return {value:'',checked:false,disabled:false,textContent:'',innerHTML:'',title:'',className:'',hidden:false,open:false,
     options:[],style:{},dataset:{},files:[],
     classList:{add(){},remove(){},toggle(){}},
-    addEventListener(){},removeEventListener(){},setAttribute(){},getAttribute(){return null},focus(){},select(){},click(){},remove(){},
+    addEventListener(t,f){(this._on??={})[t]=f},removeEventListener(){},setAttribute(){},getAttribute(){return null},focus(){},select(){},click(){},remove(){},
     scrollIntoView(){},querySelectorAll(){return []},querySelector(){return null},appendChild(){}};
 }
 function loadApp(storage={}){
@@ -116,6 +116,30 @@ const short=x=>JSON.stringify(x).slice(0,300);
   // もう一度確認すれば、ふつうに取り込める
   el('bulkPreview').onclick();el('bulkImport').onclick();
   check('取り込みをやめる：もう一度確認すれば取り込める',app.run('db.records.length')===1&&app.store.has('oriuma_results_v1')&&el('bulkCancel').hidden===true,short(app.run('db.records')));
+}
+
+// ---- 3c. レース名の無い結果：確認の画面で入れた名前で記録され、取り込んだあとは記録した内容が出る（12/20 追加） ----
+{
+  const app=loadApp();
+  const el=id=>app.ctx.document.getElementById(id);
+  // 確認の画面の入力欄（data-bulkname）と一覧の行（data-bulkrow）の身代わり
+  const parts=new Map();const part=sel=>{if(!parts.has(sel))parts.set(sel,{...app.ctx.document.createElement('x'),dataset:{}});return parts.get(sel)};
+  app.ctx.document.querySelector=sel=>part(sel);
+  const text='1着 プリティタレット (69) ---\n2着 マウニャア (68) アタマ\n3着 アリュシアクレスト (66) 1/2';
+  el('bulkText').value=text;el('bulkPeriod').value='11月後半';el('bulkKind').value='main';el('bulkType').value='対象レース';el('bulkDup').value='skip';
+  el('bulkPreview').onclick();
+  check('レース名なし：確認の画面にレース名の入力欄が出る',el('bulkImport').disabled===false&&el('bulkResult').innerHTML.includes('data-bulkname="0"')&&el('bulkResult').innerHTML.includes('data-bulkrow="0"'),short(el('bulkResult').innerHTML));
+  // 名前が空のままだと取り込まない
+  el('bulkImport').onclick();
+  check('レース名なし：名前が空のままだと取り込まない',app.run('db.records.length')===0,short(app.run('db.records')));
+  // 入れた名前が一覧の行にすぐ出る
+  const input=part('[data-bulkname="0"]');input.value='マイルチャンピオンシップ';input.dataset={bulkname:'0'};
+  el('bulkResult')._on.input({target:input});
+  check('レース名なし：入れた名前が一覧の行にすぐ出る',part('[data-bulkrow="0"]').innerHTML==='マイルチャンピオンシップ',short(part('[data-bulkrow="0"]').innerHTML));
+  el('bulkImport').onclick();
+  const rec=app.run('db.records[0]');
+  check('レース名なし：入れた名前で記録される',app.run('db.records.length')===1&&rec.race==='マイルチャンピオンシップ'&&rec.results.length===3,short(rec));
+  check('レース名なし：取り込んだあとは、古い確認の画面ではなく記録した内容が出る',el('bulkResult').innerHTML.includes('マイルチャンピオンシップ')&&!el('bulkResult').innerHTML.includes('レース名を入れてください')&&!el('bulkResult').innerHTML.includes('data-bulkname'),short(el('bulkResult').innerHTML));
 }
 
 // ---- 4. 戦績出力のテキストを貼り戻すと、同じ記録に戻る ----
