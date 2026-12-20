@@ -140,6 +140,17 @@ const short=x=>JSON.stringify(x).slice(0,300);
   const rec=app.run('db.records[0]');
   check('レース名なし：入れた名前で記録される',app.run('db.records.length')===1&&rec.race==='マイルチャンピオンシップ'&&rec.results.length===3,short(rec));
   check('レース名なし：取り込んだあとは、古い確認の画面ではなく記録した内容が出る',el('bulkResult').innerHTML.includes('マイルチャンピオンシップ')&&!el('bulkResult').innerHTML.includes('レース名を入れてください')&&!el('bulkResult').innerHTML.includes('data-bulkname'),short(el('bulkResult').innerHTML));
+  check('取り込んだあと：入力欄が空になる',el('bulkText').value==='',short(el('bulkText').value));
+  // 「直前の取り込みを取り消す」：記録が戻り、表示が消え、取り込んだテキストが入力欄に戻る
+  el('bulkUndo').onclick();
+  check('取り消し：記録が取り込む前に戻る',app.run('db.records.length')===0,short(app.run('db.records')));
+  check('取り消し：記録した内容の表示が消え、取り込むボタンは押せない',el('bulkResult').innerHTML===''&&el('bulkImport').disabled===true,short(el('bulkResult').innerHTML));
+  check('取り消し：取り込んだテキストが入力欄に戻る',el('bulkText').value===text,short(el('bulkText').value));
+  // 取り込んだあとに別のテキストを貼っていたら、取り消してもそちらを残す
+  el('bulkPreview').onclick();el('bulkImport').onclick();
+  el('bulkText').value='■次のレース';
+  el('bulkUndo').onclick();
+  check('取り消し：あとから貼ったテキストは上書きしない',el('bulkText').value==='■次のレース'&&app.run('db.records.length')===0,short(el('bulkText').value));
 }
 
 // ---- 4. 戦績出力のテキストを貼り戻すと、同じ記録に戻る ----

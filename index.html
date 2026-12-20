@@ -354,9 +354,9 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <li>開催時期を「開催時期の指定がないとき」に入れます（種類・区分も、必要なら選びます）。</li>
 <li>合計ポイントと同着判定の出目も残したいときは、「スレの結果の合計ポイント（pt）と同着判定の出目を、備考に入れる」にチェックを入れます。</li>
 <li>「内容を確認する」を押します。取り込む件数、同じ記録がすでにある件数、読み取れない行（エラー）が出ます。エラーがあるときは、行を直してください。見出しが無い結果は、ここでレース名を入れます（入れた名前は、下の一覧にもすぐ出ます。その名前で記録されます）。</li>
-<li>内容がよければ「この内容で取り込む」を押します。やめるときは「取り込みをやめる」を押します（何も保存されず、貼り付けたテキストは残ります）。</li>
+<li>内容がよければ「この内容で取り込む」を押します。取り込むと、確認の画面は記録した内容に変わり、入力欄は空になります（次の結果をすぐ貼れます）。やめるときは「取り込みをやめる」を押します（何も保存されず、貼り付けたテキストは残ります）。</li>
 </ol>
-<p>取り込んだ直後は、「直前の取り込みを取り消す」で元に戻せます。「見本を入れる」で、すぐ試せます。</p>
+<p>取り込んだ直後は、「直前の取り込みを取り消す」で元に戻せます。取り消すと、取り込んだテキストが入力欄に戻ります。「見本を入れる」で、すぐ試せます。</p>
 <p class="muted">注意：戦績出力のテキストで備考にカッコが付く形（例：「サンプル（15pt）」）は、取り込み時に、最後のカッコの中を備考として読み取ります。名前の最後に「（NPC）」のようなカッコが付く名前は、備考として扱われます。そのような名前は、「1レースずつ手で入力する」から入れてください。</p>
 </details>
 
@@ -901,7 +901,7 @@ $('renRun').onclick=()=>{
 };
 
 // ---- 戦績の一括取り込み ----
-let bulkParsed=null,bulkBackup=null,bulkAfter=null;
+let bulkParsed=null,bulkBackup=null,bulkAfter=null,bulkTextBackup='';
 const BULK_SAMPLE=`◆プレ・オープニング
 【ジュニア6月後半】
 ■アルテミスS
@@ -1181,6 +1181,8 @@ $('bulkImport').onclick=()=>{
   if(!save()){db=normalize(JSON.parse(bulkBackup));bulkBackup=null;renderAll();return}
   bulkAfter=JSON.stringify(db);
   bulkParsed=null;$('bulkImport').disabled=true;$('bulkCancel').hidden=true;$('bulkUndo').style.display='';
+  // 取り込んだテキストは入力欄から消す（次の結果をすぐ貼れるように）。取り消したときは元に戻す
+  bulkTextBackup=$('bulkText').value;$('bulkText').value='';
   // 確認の画面（レース名の入力欄など）は閉じて、記録した内容に置き換える（古い確認の画面が残って、名前が入っていないように見えないように）
   $('bulkResult').innerHTML=`<p><b>記録した内容：</b></p><div style="max-height:260px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:4px 8px;margin-top:6px">`+done.slice(0,200).map(([x,how])=>`<div class="member-row"><span class="pill">${KIND_LABEL[x.kind]}</span><span>${esc(x.period)}</span><b>${esc(x.race)}</b><span class="muted">［${esc(x.type)}］${x.results.length}名　${how}</span></div>`).join('')+(done.length>200?`<p class="muted">ほか${done.length-200}件</p>`:'')+`</div>`;
   renderAll();
@@ -1199,8 +1201,12 @@ $('bulkUndo').onclick=()=>{
   }
   if(!confirm('直前の一括取り込みを取り消して、取り込む前の状態に戻します。よろしいですか？'))return;
   db=normalize(JSON.parse(bulkBackup));bulkBackup=null;bulkAfter=null;save();
-  $('bulkUndo').style.display='none';$('bulkResult').innerHTML='';renderAll();
-  setStatus('bulkStatus','取り込む前の状態に戻しました。');
+  $('bulkUndo').style.display='none';bulkClearPreview();renderAll();
+  // 取り込んだテキストを入力欄に戻す（取り込んだあとに別のテキストを貼っていたら、そちらを残す）
+  const restored=!$('bulkText').value.trim()&&bulkTextBackup;
+  if(restored)$('bulkText').value=bulkTextBackup;
+  bulkTextBackup='';
+  setStatus('bulkStatus','取り込む前の状態に戻しました。'+(restored?'取り込んだテキストは入力欄に戻してあるので、直して「内容を確認する」からやり直せます。':''));
 };
 
 function renderAll(){drawLists();drawList();drawOutput();drawPeriodManage();drawRename()}
