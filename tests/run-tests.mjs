@@ -177,6 +177,9 @@ const short=x=>JSON.stringify(x).slice(0,300);
   for(const [name,text,def,w] of cases){const r=P(text,def);const got=brief(r);check(`取り込み：${name}`,r.errors.length===0&&JSON.stringify(got)===JSON.stringify(w),`エラー ${short(r.errors)} / 読み取り ${short(got)}`)}
   // どのレースの結果か分からない行は、■の付け方を知らせる
   {const r=P('A　1着',{period:'第1ターン'});check('取り込み：レース名の無い「名前　1着」はエラーで、■の付け方を知らせる',r.errors.length===1&&r.errors[0].includes('■')&&!r.recs.length,short(r))}
+  // レース名と参加者名が1行にあるときは、別の行に分けるよう知らせる（12/20 追加）
+  {const r=P('12月後半\nホープフルステークス　ハクタイジコガネ　1着\nネネキリキツネビ　2着');check('取り込み：レース名と参加者名が1行にあるとエラーで「別の行に分けて」と知らせる',r.errors.length===1&&r.errors[0].includes('別の行に分けて')&&!r.recs.length,short(r))}
+  {const r=P('A　1着',{period:'第1ターン'});check('取り込み：どのレースか分からない行のエラーにも「別の行に分けて」',r.errors[0]?.includes('別の行に分けて'),short(r.errors))}
   // 開催時期が分からないレースは、エラー1件だけ（下の行まで重ねてエラーにしない）
   {const r=P('メイクデビュー\nA　1着\nB　2着');check('取り込み：開催時期の分からないレースはエラー1件',r.errors.length===1&&r.errors[0].includes('12月後半'),short(r.errors))}
   // 「着順なし」の記録も、戦績出力から貼り戻すと同じに戻る

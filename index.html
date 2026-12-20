@@ -127,6 +127,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <section data-tab="input" id="secBulk">
 <h2>まとめて取り込む</h2>
 <p class="muted">スレやダイスツールの結果を、そのまま下の欄に貼り付けて「内容を確認する」を押します。何レース分でもまとめて貼れて、取り込む前に内容を確認できます。</p>
+<p class="muted"><b>※レース名と参加者名は、別の行に分けて書くと読み込めます</b>（例：「ホープフルステークス　ハクタイジコガネ　1着」のように1行に書くと、どこまでがレース名か分からず読めません。「ホープフルステークス」の行と「ハクタイジコガネ　1着」の行に分けてください）。</p>
 <details style="margin:6px 0"><summary class="muted" style="cursor:pointer"><b>貼り付けられる形（くわしく）</b></summary>
 <p class="muted" style="margin-bottom:2px"><b>貼り付けられる形1：スレに出した結果（そのまま）</b>　ダイスツールの結果も、そのまま読めます。</p>
 <pre class="sample">🏆 【モーリス・ド・ゲスト賞（海外ＧⅠ）】   ← 【】の中がレース名。「海外」が入っていれば海外レース
@@ -161,6 +162,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 1月前半                   ← 空行で、次のレースに分けます
 シンザン記念
 ハクタイジコガネ　1着</pre>
+<p class="muted" style="margin:0 0 2px">・<b>レース名と参加者名は、別の行に分けて書くと読み込めます。</b>1行にまとめて書くと、どこまでがレース名か分からないため読めません。</p>
 <p class="muted" style="margin:0 0 2px">・「どのレースの結果か分かりません」と出たときは、レース名の行頭に「■」を付けると確実に読めます。距離や格（GⅠなど）は付けなくても読めます（付けたときは、レース名の一部として記録します）。</p>
 <p class="muted" style="margin:0">形1・形2・形3は、まぜて貼ることもできます。</p>
 </details>
@@ -356,7 +358,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <li><b>スレに出した結果:</b> 「1着: 名前 - 総合 23pt …」や「1. 名前 (86)」の形。【】の中がレース名になり、「海外」が入っていれば海外レースになります。</li>
 <li><b>着順・合計・着差を並べた結果:</b> 「1着 名前 (69) アタマ」の形。レース名が無くても読めます（確認の画面でレース名を入れます）。カッコの中の数字は合計ポイント、最後の「---」「同着」「ハナ」「1/2」などは着差として扱い、着差は記録しません。何レース分か続けて貼ったときは、着順が1着に戻ったところで次のレースに分けます。</li>
 <li><b>ダイスツールの結果:</b> 結果のテキストを、そのまま貼れます。着順は、その結果のとおりに入ります。</li>
-<li><b>開催時期・レース名・名前と着順を並べたメモ:</b> 「12月後半」の行、その下にレース名の行、その下に「名前　1着」の行、の形。レース名の行頭の「・」「■」はあってもなくても読めます。空行で次のレースに分けます。着順の無い名前は「着順なし」で記録します。読めない行があるときは、レース名の行頭に「■」を付けてください。</li>
+<li><b>開催時期・レース名・名前と着順を並べたメモ:</b> 「12月後半」の行、その下にレース名の行、その下に「名前　1着」の行、の形。レース名の行頭の「・」「■」はあってもなくても読めます。空行で次のレースに分けます。着順の無い名前は「着順なし」で記録します。<b>レース名と参加者名は、別の行に分けて書くと読み込めます</b>（1行にまとめると読めません）。読めない行があるときは、レース名の行頭に「■」を付けてください。</li>
 <li><b>■レース名と着順を並べた結果:</b> 「【第1ターン】」「■関屋記念」「1着　名前／2着　名前」の形。1行に並べるときの区切りは「／」でも半角の「/」でも読めます。</li>
 <li><b>このツールの「戦績出力」で作ったテキスト:</b> そのまま貼り戻せます（1行に複数人を並べた形も読めます）。別の端末へ戦績を移すときや、直す前に控えを取るときに便利です。</li>
 </ul>
@@ -1122,13 +1124,15 @@ function parseBulkResults(text,def){
     }
     // 記号の無いレース名：開催時期の行のすぐ下、またはレースの外（テキストの先頭・空行のあと）で、着順の行に見えない行
     if(skipRows)return;
+    // 開催時期のすぐ下に着順の行がある：レース名と参加者名が1行になっているか、レース名の行が無い
+    if(wantRace&&rowLike(line)){errors.push(`${no}行目：「${line}」の、どこまでがレース名か分かりません。レース名と参加者名は、別の行に分けて書いてください（例：1行目に「ホープフルステークス」、次の行に「ハクタイジコガネ　1着」）。`);cur=null;skipRows=true;return}
     if(wantRace||((!cur||cur.needsName)&&!rowLike(line))){
       const race=line.replace(/^[・●○◎◇★☆＊*•\-－]+[\s　]*/u,'').trim();
       if(!race){errors.push(`${no}行目：レース名が読み取れません。`);cur=null;return}
       if(!period){errors.push(`${no}行目：「${race}」の開催時期が分かりません（レース名の前の行に「12月後半」や【第1ターン】のように開催時期を書くか、「開催時期の指定がないとき」を入れてください）。`);cur=null;skipRows=true;return}
       cur={period,race,type,kind,results:[],line:no,plain:true};recs.push(cur);return;
     }
-    if(!cur||cur.needsName){errors.push(`${no}行目：「${line}」が、どのレースの結果か分かりません。この行のすぐ上にレース名の行を書いてください（例：「■ホープフルステークス」。レース名の行頭に■を付けると、確実にレース名として読みます）。`);return}
+    if(!cur||cur.needsName){errors.push(`${no}行目：「${line}」が、どのレースの結果か分かりません。この行のすぐ上にレース名の行を書いてください（例：「■ホープフルステークス」。レース名の行頭に■を付けると、確実にレース名として読みます）。レース名と参加者名は、別の行に分けて書いてください。`);return}
     // 1行に複数人が並んだ行（「1着　A／2着　B／3着　C」）は、カッコの外の「／」で分ける
     const parts=splitRowLine(line);
     if(parts.length>1&&parts.every(t=>/^[^\s　]+[\s　]+\S/.test(t))){parts.forEach(t=>readRankName(t,no));return}
@@ -1195,7 +1199,7 @@ $('bulkPreview').onclick=()=>{
   const names=new Set(r.recs.flatMap(x=>x.results.map(y=>y.name)));
   const unnamedN=r.recs.filter(x=>x.needsName).length;
   let html='';
-  if(r.errors.length)html+=`<p class="status err"><b>読み取れない行があります（${r.errors.length}件）。直してから、もう一度確認してください。</b></p><ul class="msglist status err">${r.errors.slice(0,30).map(e=>`<li>${esc(e)}</li>`).join('')}${r.errors.length>30?`<li>ほか${r.errors.length-30}件</li>`:''}</ul>`;
+  if(r.errors.length)html+=`<p class="status err"><b>読み取れない行があります（${r.errors.length}件）。直してから、もう一度確認してください。</b></p><ul class="msglist status err">${r.errors.slice(0,30).map(e=>`<li>${esc(e)}</li>`).join('')}${r.errors.length>30?`<li>ほか${r.errors.length-30}件</li>`:''}</ul><p class="muted">ヒント：レース名と参加者名は、別の行に分けて書くと読み込めます。レース名の行頭に「■」を付けると、確実にレース名として読みます。</p>`;
   if(r.warns.length)html+=`<ul class="msglist warn">${r.warns.slice(0,30).map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`;
   if(r.recs.length){
     const total=r.recs.reduce((c,x)=>c+x.results.length,0);
