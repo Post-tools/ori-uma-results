@@ -163,7 +163,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 </div>
 <label><input id="bulkPtsNote" type="checkbox"> スレの結果の合計ポイント（pt）と同着判定の出目を、備考に入れる</label>
 <textarea id="bulkText" style="min-height:240px" placeholder="ここに戦績のテキストを貼り付けます"></textarea>
-<div class="actions"><button id="bulkPreview" class="primary" type="button">内容を確認する</button><button id="bulkImport" type="button" disabled>この内容で取り込む</button><button id="bulkUndo" type="button" class="danger" style="display:none">直前の取り込みを取り消す</button></div>
+<div class="actions"><button id="bulkPreview" class="primary" type="button">内容を確認する</button><button id="bulkImport" type="button" disabled>この内容で取り込む</button><button id="bulkCancel" type="button" hidden>取り込みをやめる</button><button id="bulkUndo" type="button" class="danger" style="display:none">直前の取り込みを取り消す</button></div>
 <div id="bulkResult"></div>
 <div id="bulkStatus" class="status"></div>
 </section>
@@ -346,6 +346,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <li><b>スレに出した結果:</b> 「1着: 名前 - 総合 23pt …」や「1. 名前 (86)」の形。【】の中がレース名になり、「海外」が入っていれば海外レースになります。</li>
 <li><b>着順・合計・着差を並べた結果:</b> 「1着 名前 (69) アタマ」の形。レース名が無くても読めます（確認の画面でレース名を入れます）。カッコの中の数字は合計ポイント、最後の「---」「同着」「ハナ」「1/2」などは着差として扱い、着差は記録しません。何レース分か続けて貼ったときは、着順が1着に戻ったところで次のレースに分けます。</li>
 <li><b>ダイスツールの結果:</b> 結果のテキストを、そのまま貼れます。着順は、その結果のとおりに入ります。</li>
+<li><b>■レース名と着順を並べた結果:</b> 「【第1ターン】」「■関屋記念」「1着　名前／2着　名前」の形。1行に並べるときの区切りは「／」でも半角の「/」でも読めます。</li>
 <li><b>このツールの「戦績出力」で作ったテキスト:</b> そのまま貼り戻せます（1行に複数人を並べた形も読めます）。別の端末へ戦績を移すときや、直す前に控えを取るときに便利です。</li>
 </ul>
 <p>取り込みかた：</p>
@@ -353,7 +354,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <li>開催時期を「開催時期の指定がないとき」に入れます（種類・区分も、必要なら選びます）。</li>
 <li>合計ポイントと同着判定の出目も残したいときは、「スレの結果の合計ポイント（pt）と同着判定の出目を、備考に入れる」にチェックを入れます。</li>
 <li>「内容を確認する」を押します。取り込む件数、同じ記録がすでにある件数、読み取れない行（エラー）が出ます。エラーがあるときは、行を直してください。見出しが無い結果は、ここでレース名を入れます。</li>
-<li>内容がよければ「この内容で取り込む」を押します。</li>
+<li>内容がよければ「この内容で取り込む」を押します。やめるときは「取り込みをやめる」を押します（何も保存されず、貼り付けたテキストは残ります）。</li>
 </ol>
 <p>取り込んだ直後は、「直前の取り込みを取り消す」で元に戻せます。「見本を入れる」で、すぐ試せます。</p>
 <p class="muted">注意：戦績出力のテキストで備考にカッコが付く形（例：「サンプル（15pt）」）は、取り込み時に、最後のカッコの中を備考として読み取ります。名前の最後に「（NPC）」のようなカッコが付く名前は、備考として扱われます。そのような名前は、「1レースずつ手で入力する」から入れてください。</p>
@@ -943,11 +944,11 @@ function threadRaceTitle(line){
   return {race:t,overseas};
 }
 // カッコ（備考）の外にある「／」で、1行を人ごとに分ける
-function splitRowLine(line){
+function splitRowLine(line,sep=ROW_SEP){
   const out=[];let depth=0,buf='';
   for(const c of line){
     if(c==='（'||c==='(')depth++;else if((c==='）'||c===')')&&depth>0)depth--;
-    if(c===ROW_SEP&&depth===0){out.push(buf.trim());buf='';continue}
+    if(c===sep&&depth===0){out.push(buf.trim());buf='';continue}
     buf+=c;
   }
   out.push(buf.trim());
@@ -1085,6 +1086,9 @@ function parseBulkResults(text,def){
     // 1行に複数人が並んだ行（「1着　A／2着　B／3着　C」）は、カッコの外の「／」で分ける
     const parts=splitRowLine(line);
     if(parts.length>1&&parts.every(t=>/^[^\s　]+[\s　]+\S/.test(t))){parts.forEach(t=>readRankName(t,no));return}
+    // 半角の「/」で区切った行（「1着　A/2着　B」）：区切ったどれもが「着順　名前」で始まるときだけ分ける（名前の中の「/」は区切らない）
+    const halfParts=splitRowLine(line,'/');
+    if(halfParts.length>1&&halfParts.every(t=>/^[0-9０-９]+\s*(?:着|位)?[\s　]+\S/.test(t))){halfParts.forEach(t=>readRankName(t,no));return}
     readRankName(line,no);
   });
   function readRankName(line,no){
@@ -1104,19 +1108,21 @@ function parseBulkResults(text,def){
   return {recs:recs.filter(r=>r.results.length),errors,warns};
 }
 const bulkKey=r=>`${r.kind}|${r.period}|${r.race}`;
+// 「内容を確認する」のあとの確認の画面を閉じる（何も保存しない。貼り付けたテキストと設定は残す）
+function bulkClearPreview(){bulkParsed=null;$('bulkImport').disabled=true;$('bulkResult').innerHTML='';$('bulkCancel').hidden=true}
 $('bulkSampleThread').onclick=()=>{
   if($('bulkText').value.trim()&&!confirm('いま入力欄にあるテキストを、見本で置き換えます。よろしいですか？'))return;
   $('bulkText').value=BULK_SAMPLE_THREAD;if(!$('bulkPeriod').value.trim())$('bulkPeriod').value='第1ターン';
-  bulkParsed=null;$('bulkImport').disabled=true;$('bulkResult').innerHTML='';setStatus('bulkStatus','見本を入れました（開催時期は「第1ターン」にしました）。「内容を確認する」を押してみてください。');
+  bulkClearPreview();setStatus('bulkStatus','見本を入れました（開催時期は「第1ターン」にしました）。「内容を確認する」を押してみてください。');
 };
 $('bulkSample').onclick=()=>{
   if($('bulkText').value.trim()&&!confirm('いま入力欄にあるテキストを、見本で置き換えます。よろしいですか？'))return;
-  $('bulkText').value=BULK_SAMPLE;bulkParsed=null;$('bulkImport').disabled=true;$('bulkResult').innerHTML='';setStatus('bulkStatus','見本を入れました。「内容を確認する」を押してみてください。');
+  $('bulkText').value=BULK_SAMPLE;bulkClearPreview();setStatus('bulkStatus','見本を入れました。「内容を確認する」を押してみてください。');
 };
 $('bulkPreview').onclick=()=>{
   const text=$('bulkText').value;
   bulkParsed=null;$('bulkImport').disabled=true;
-  if(!text.trim()){$('bulkResult').innerHTML='';return setStatus('bulkStatus','戦績のテキストを入力してください。',true)}
+  if(!text.trim()){bulkClearPreview();return setStatus('bulkStatus','戦績のテキストを入力してください。',true)}
   const r=parseBulkResults(text,{period:$('bulkPeriod').value,kind:$('bulkKind').value,type:$('bulkType').value,ptsNote:$('bulkPtsNote').checked});
   const exist=new Set(db.records.map(bulkKey));
   const dupN=r.recs.filter(x=>exist.has(bulkKey(x))).length;
@@ -1136,7 +1142,7 @@ $('bulkPreview').onclick=()=>{
     if(unnamedN)html+=`<p class="warn"><b>レース名の無い結果が${unnamedN}件あります。下の欄にレース名を入れてから取り込んでください。</b></p><div>`+r.recs.map((x,i)=>x.needsName?`<div style="margin:6px 0"><label for="bulkName${i}">レース名（${esc(x.results.slice(0,3).map(y=>y.name).join('、'))}${x.results.length>3?' ほか':''}）</label><input id="bulkName${i}" data-bulkname="${i}" type="text" placeholder="例：皐月賞"></div>`:'').join('')+`</div>`;
     html+=`<div style="max-height:260px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:4px 8px;margin-top:6px">`+r.recs.slice(0,200).map(x=>`<div class="member-row"><span class="pill">${KIND_LABEL[x.kind]}</span><span>${esc(x.period)}</span><b>${x.needsName?'<span class="warn">（レース名を入れてください）</span>':esc(x.race)}</b><span class="muted">［${esc(x.type)}］${x.results.length}名${exist.has(bulkKey(x))?'　<span class="warn">（すでにあります）</span>':''}</span></div>`).join('')+(r.recs.length>200?`<p class="muted">ほか${r.recs.length-200}件</p>`:'')+`</div>`;
   }else if(!r.errors.length)html+='<p class="muted">取り込めるレースが見つかりませんでした。</p>';
-  $('bulkResult').innerHTML=html;
+  $('bulkResult').innerHTML=html;$('bulkCancel').hidden=false;
   if(r.errors.length)return setStatus('bulkStatus','エラーを直してから、もう一度「内容を確認する」を押してください。',true);
   if(!r.recs.length)return setStatus('bulkStatus','取り込めるレースがありません。「1着: 名前 - 総合 15pt」の形の行があるか確認してください。',true);
   bulkParsed=r;$('bulkImport').disabled=false;
@@ -1162,9 +1168,13 @@ $('bulkImport').onclick=()=>{
   });
   if(!save()){db=normalize(JSON.parse(bulkBackup));bulkBackup=null;renderAll();return}
   bulkAfter=JSON.stringify(db);
-  bulkParsed=null;$('bulkImport').disabled=true;$('bulkUndo').style.display='';
+  bulkParsed=null;$('bulkImport').disabled=true;$('bulkCancel').hidden=true;$('bulkUndo').style.display='';
   renderAll();
   setStatus('bulkStatus',`取り込みました：追加 ${added}件`+(replaced?`／置き換え ${replaced}件`:'')+(skipped?`／取り込まなかった ${skipped}件`:'')+'。「記録一覧」で確認できます。');
+};
+$('bulkCancel').onclick=()=>{
+  bulkClearPreview();
+  setStatus('bulkStatus','取り込みをやめました。何も保存していません（貼り付けたテキストは残してあります）。');
 };
 $('bulkUndo').onclick=()=>{
   if(!bulkBackup)return;

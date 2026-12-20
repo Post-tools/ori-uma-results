@@ -90,11 +90,32 @@ const short=x=>JSON.stringify(x).slice(0,300);
     ['■のレースの下に「1着: 名前」（12/17 修正）','【第2ターン】\n■有馬記念\n1着: A\n2着: B',['有馬記念[対象レース]:1A,2B']],
     ['■のレースの下に「1. 名前」（12/17 修正）','【第2ターン】\n■有馬記念\n1. A\n2. B',['有馬記念[対象レース]:1A,2B']],
     ['1行に複数人（備考のカッコの中の／は区切らない）','【第2ターン】\n▼海外レース\n■凱旋門賞\n1着　A（快勝／大差）／2着　B\n競走中止　C',['凱旋門賞[海外レース]:1A(快勝／大差),2B,競走中止C']],
+    ['■のレースの下に半角の「/」で並べた形・行末の全角スペース（12/20 修正）','【第1ターン】\n■関屋記念\n1着　タイコウスルヨ/2着　マケルキシナイ\n\n■ダービー\n1着　サンコウニシテネ/2着　名も無きウマ娘B/3着　名も無きウマ娘A\n\n■モーリス・ド・ゲスト賞\n1着　海外ウマ娘A/2着　海外ウマ娘B/3着　サンコウニシテネ　',['関屋記念[対象レース]:1タイコウスルヨ,2マケルキシナイ','ダービー[対象レース]:1サンコウニシテネ,2名も無きウマ娘B,3名も無きウマ娘A','モーリス・ド・ゲスト賞[対象レース]:1海外ウマ娘A,2海外ウマ娘B,3サンコウニシテネ']],
+    ['名前の中の半角「/」は区切らない','■皐月賞\n1着　A/B\n2着　C',['皐月賞[対象レース]:1A/B,2C']],
     ['閉じかっこの欠けた見出し','🏆 【関屋記念（GⅢ 結果\n1位: A - 総合 3pt\n2位: B - 総合 2pt',['関屋記念[対象レース]:1A,2B']],
   ];
   for(const [name,text,want] of cases){const r=P(text);const got=brief(r);check(`取り込み：${name}`,r.errors.length===0&&JSON.stringify(got)===JSON.stringify(want),`エラー ${short(r.errors)} / 読み取り ${short(got)}`)}
   // 開催時期が無いときはエラーで止まる
   {const r=P('■皐月賞\n1着　A',{period:''});check('取り込み：開催時期が無いとエラーになる',r.errors.length>=1&&r.recs.length===0,short(r))}
+}
+
+// ---- 3b. 「内容を確認する」のあと「取り込みをやめる」を押すと、何も保存されない（12/20 追加） ----
+{
+  const app=loadApp();
+  const el=id=>app.ctx.document.getElementById(id);
+  const text='【第1ターン】\n■関屋記念\n1着　タイコウスルヨ/2着　マケルキシナイ';
+  el('bulkText').value=text;el('bulkKind').value='main';el('bulkType').value='対象レース';el('bulkDup').value='skip';
+  el('bulkPreview').onclick();
+  check('取り込みをやめる：確認のあと、取り込むボタンとやめるボタンが押せる',el('bulkImport').disabled===false&&el('bulkCancel').hidden===false,short({imp:el('bulkImport').disabled,cancel:el('bulkCancel').hidden}));
+  el('bulkCancel').onclick();
+  check('取り込みをやめる：記録は増えず、保存もされない',app.run('db.records.length')===0&&!app.store.has('oriuma_results_v1'),short(app.run('db.records')));
+  check('取り込みをやめる：確認の画面が閉じ、貼り付けたテキストは残る',el('bulkImport').disabled===true&&el('bulkCancel').hidden===true&&el('bulkResult').innerHTML===''&&el('bulkText').value===text,short({imp:el('bulkImport').disabled,res:el('bulkResult').innerHTML}));
+  // やめたあと、取り込むボタンを押しても何も起きない
+  el('bulkImport').onclick();
+  check('取り込みをやめる：そのあと取り込むボタンを押しても取り込まれない',app.run('db.records.length')===0,short(app.run('db.records')));
+  // もう一度確認すれば、ふつうに取り込める
+  el('bulkPreview').onclick();el('bulkImport').onclick();
+  check('取り込みをやめる：もう一度確認すれば取り込める',app.run('db.records.length')===1&&app.store.has('oriuma_results_v1')&&el('bulkCancel').hidden===true,short(app.run('db.records')));
 }
 
 // ---- 4. 戦績出力のテキストを貼り戻すと、同じ記録に戻る ----
