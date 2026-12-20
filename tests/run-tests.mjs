@@ -243,6 +243,45 @@ const short=x=>JSON.stringify(x).slice(0,300);
   {const r=P('有馬記念\nA　1着\nホープフルステークス');check('取り込み：レース名らしい名前だけの行は「レース名ではありませんか」と知らせる',r.warns.some(w=>w.includes('レース名ではありませんか')),short(r.warns))}
 }
 
+// ---- 3f. 同じ開催時期・レース名が別の種類にすでにあるときは、確認の画面で知らせる（12/20 追加） ----
+{
+  const app=loadApp();
+  const el=id=>app.ctx.document.getElementById(id);
+  app.run(`db.records=[{id:'a',period:'12月後半',race:'ホープフルステークス（GⅠ）',type:'対象レース',kind:'pre',results:[{rank:'1',name:'A',note:''}]}];db.periods=['12月後半'];`);
+  const text='12月後半\nホープフルステークス（GⅠ）\nA　1着\n\n1月前半\nシンザン記念\nB　1着';
+  el('bulkText').value=text;el('bulkPeriod').value='';el('bulkType').value='対象レース';el('bulkDup').value='skip';
+  el('bulkKind').value='main';el('bulkPreview').onclick();
+  const h=el('bulkResult').innerHTML;
+  check('別の種類：本編で取り込もうとすると、プレ・オープニングにすでにあると知らせる',h.includes('別の種類ですでにあります（1件）')&&h.includes('（プレ・オープニングにすでにあります）')&&h.includes('「種類の指定がないとき」を「プレ・オープニング」にして'),short(h));
+  check('別の種類：知らせても取り込みは止めない',el('bulkImport').disabled===false);
+  el('bulkKind').value='pre';el('bulkPreview').onclick();
+  check('別の種類：同じ種類なら知らせない',!el('bulkResult').innerHTML.includes('別の種類ですでにあります'),short(el('bulkResult').innerHTML));
+}
+
+// ---- 3g. 編集して保存したら、何を保存したか（人数）を知らせ、記録一覧に戻る（12/20 追加） ----
+{
+  const app=loadApp();
+  const el=id=>app.ctx.document.getElementById(id);
+  let tab='';app.ctx.showTab=n=>{tab=n};
+  app.run(`db.records=[{id:'s',period:'1月前半',race:'シンザン記念',type:'対象レース',kind:'pre',results:[{rank:'1',name:'ハクタイジコガネ',note:''},{rank:'1',name:'ライバルウマ娘B',note:''},{rank:'2',name:'ライバルウマ娘A',note:''}]}];db.periods=['1月前半'];`);
+  el('recList')._on.click({target:{dataset:{edit:'s'}}});
+  // ハクタイジコガネ以外の行を消して保存
+  app.run(`rowsData=rowsData.filter(r=>r.name==='ハクタイジコガネ')`);
+  el('saveRec').onclick();
+  const rec=app.run('db.records[0]');
+  check('編集の保存：記録が1人になる',rec.results.length===1&&rec.results[0].name==='ハクタイジコガネ',short(rec));
+  check('編集の保存：何を保存したかと「1人です」を知らせる',el('listStatus').textContent.includes('「1月前半／シンザン記念」を保存しました')&&el('listStatus').textContent.includes('着順に入っているのは1人です（1着　ハクタイジコガネ）')&&el('listStatus').textContent.includes('編集前は3人'),el('listStatus').textContent);
+  check('編集の保存：記録一覧に戻る',tab==='list',tab);
+  // 保存したあとの空の入力欄で「保存」を押しても、赤いエラーにしない
+  el('saveRec').onclick();
+  check('編集の保存：空になった入力欄で保存を押しても、エラーではなく保存済みと知らせる',!el('recStatus').className.includes('err')&&el('recStatus').textContent.includes('保存しました')&&app.run('db.records.length')===1,el('recStatus').className+' '+el('recStatus').textContent);
+  // 新しい記録の保存は、記録入力のまま人数を知らせる
+  tab='';
+  el('period').value='2月前半';el('race').value='きさらぎ賞';app.run(`rowsData=[{rank:'1',name:'A',note:''},{rank:'2',name:'B',note:''}]`);
+  el('saveRec').onclick();
+  check('新しい記録の保存：人数を知らせ、記録入力のまま',el('recStatus').textContent.includes('「2月前半／きさらぎ賞」を保存しました。着順に入っているのは2人です')&&tab==='',el('recStatus').textContent+' '+tab);
+}
+
 // ---- 4. 戦績出力のテキストを貼り戻すと、同じ記録に戻る ----
 {
   const app=loadApp();
