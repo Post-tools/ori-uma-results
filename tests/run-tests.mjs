@@ -153,6 +153,45 @@ const short=x=>JSON.stringify(x).slice(0,300);
   check('取り消し：あとから貼ったテキストは上書きしない',el('bulkText').value==='■次のレース'&&app.run('db.records.length')===0,short(el('bulkText').value));
 }
 
+// ---- 3d. 開催時期の行（「12月後半」）とレース名（記号なし・「・」・「■」）と「名前　1着」の形（12/20 追加） ----
+{
+  const app=loadApp();
+  const P=(text,def={})=>app.ctx.parseBulkResults(text,{period:'',kind:'main',type:'対象レース',ptsNote:false,...def});
+  const brief=r=>r.recs.map(x=>`${x.period}/${x.race||'(名前なし)'}:`+x.results.map(y=>y.rank+y.name+(y.note?`(${y.note})`:'')).join(','));
+  const base='6月後半\n{M}メイクデビュー\nハクタイジコガネ　1着\n\n12月後半\n{M}ホープフルステークス（GⅠ）\nネネキリキツネビ\n\n1月前半\n{M}シンザン記念\nハクタイジコガネ　1着';
+  const want=['6月後半/メイクデビュー:1ハクタイジコガネ','12月後半/ホープフルステークス（GⅠ）:着順なしネネキリキツネビ','1月前半/シンザン記念:1ハクタイジコガネ'];
+  for(const [label,mark] of [['記号なし',''],['行頭に「・」','・'],['行頭に「■」','■']]){
+    const r=P(base.replaceAll('{M}',mark));
+    check(`取り込み：開催時期の行＋レース名（${label}）＋「名前　1着」`,r.errors.length===0&&JSON.stringify(brief(r))===JSON.stringify(want),`エラー ${short(r.errors)} / 読み取り ${short(brief(r))}`);
+    check(`取り込み：着順の無い名前は「着順なし」で記録し、確認の画面で知らせる（${label}）`,r.warns.length===1&&r.warns[0].includes('ネネキリキツネビ')&&r.warns[0].includes('着順なし'),short(r.warns));
+  }
+  const cases=[
+    ['【開催時期】の下の記号の無いレース名','【第2ターン】\n有馬記念\nA　1着\nB　2着\nC',{},['第2ターン/有馬記念:1A,2B,着順なしC']],
+    ['いろいろな着順の書き方','12月後半\n・有馬記念\n1着　A\nB　2着（差し切り）\nC　競走中止\n4着D\nFallen Star　5位',{},['12月後半/有馬記念:1A,2B(差し切り),競走中止C,4D,5Fallen Star']],
+    ['「開催時期の指定がないとき」を使う（開催時期の行なし）','メイクデビュー\nA　1着\n\n未勝利戦\nB　2着',{period:'第1ターン'},['第1ターン/メイクデビュー:1A','第1ターン/未勝利戦:2B']],
+    ['すでにある開催時期の名前の行','夏合宿\nメイクデビュー\nA　1着',{periods:['夏合宿']},['夏合宿/メイクデビュー:1A']],
+    ['開催時期の行のすぐ下が「1着:」の結果','12月後半\n1着: A\n2着: B',{},['12月後半/(名前なし):1A,2B']],
+    ['「ジュニア級6月後半」「第3ターン」の行','ジュニア級6月後半\nメイクデビュー\nA　1着\n\n第3ターン\n皐月賞\nB　1着',{},['ジュニア級6月後半/メイクデビュー:1A','第3ターン/皐月賞:1B']],
+    ['■のレースで「名前　1着」と名前だけの行','【第1ターン】\n■皐月賞\nA　1着\nB',{},['第1ターン/皐月賞:1A,着順なしB']],
+  ];
+  for(const [name,text,def,w] of cases){const r=P(text,def);const got=brief(r);check(`取り込み：${name}`,r.errors.length===0&&JSON.stringify(got)===JSON.stringify(w),`エラー ${short(r.errors)} / 読み取り ${short(got)}`)}
+  // どのレースの結果か分からない行は、■の付け方を知らせる
+  {const r=P('A　1着',{period:'第1ターン'});check('取り込み：レース名の無い「名前　1着」はエラーで、■の付け方を知らせる',r.errors.length===1&&r.errors[0].includes('■')&&!r.recs.length,short(r))}
+  // 開催時期が分からないレースは、エラー1件だけ（下の行まで重ねてエラーにしない）
+  {const r=P('メイクデビュー\nA　1着\nB　2着');check('取り込み：開催時期の分からないレースはエラー1件',r.errors.length===1&&r.errors[0].includes('12月後半'),short(r.errors))}
+  // 「着順なし」の記録も、戦績出力から貼り戻すと同じに戻る
+  {
+    app.run(`db.records=[{id:'a',period:'12月後半',race:'ホープフルステークス（GⅠ）',type:'対象レース',kind:'main',results:[{rank:'1',name:'A',note:''},{rank:'着順なし',name:'ネネキリキツネビ',note:''}]}];db.periods=['12月後半'];`);
+    const el=id=>app.ctx.document.getElementById(id);
+    el('outPeriod').value='__all';el('outKind').value='__all';
+    for(const per of ['1','3']){
+      el('outPerLine').value=per;el('outNote').checked=true;el('outTypeHead').checked=true;el('outKindHead').checked=true;el('outSortPeriod').checked=true;
+      const r=P(app.run('buildText()'));
+      check(`戦績出力→貼り戻し：着順なし（1行に${per}人）`,r.errors.length===0&&JSON.stringify(brief(r))===JSON.stringify(['12月後半/ホープフルステークス（GⅠ）:1A,着順なしネネキリキツネビ']),`${short(r.errors)} ${short(brief(r))}`);
+    }
+  }
+}
+
 // ---- 4. 戦績出力のテキストを貼り戻すと、同じ記録に戻る ----
 {
   const app=loadApp();
