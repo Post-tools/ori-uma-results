@@ -243,6 +243,21 @@ const short=x=>JSON.stringify(x).slice(0,300);
   {const r=P('有馬記念\nA　1着\nホープフルステークス');check('取り込み：レース名らしい名前だけの行は「レース名ではありませんか」と知らせる',r.warns.some(w=>w.includes('レース名ではありませんか')),short(r.warns))}
 }
 
+// ---- 3f. 同じ開催時期・レース名が別の種類にすでにあるときは、確認の画面で知らせる（12/20 追加） ----
+{
+  const app=loadApp();
+  const el=id=>app.ctx.document.getElementById(id);
+  app.run(`db.records=[{id:'a',period:'12月後半',race:'ホープフルステークス（GⅠ）',type:'対象レース',kind:'pre',results:[{rank:'1',name:'A',note:''}]}];db.periods=['12月後半'];`);
+  const text='12月後半\nホープフルステークス（GⅠ）\nA　1着\n\n1月前半\nシンザン記念\nB　1着';
+  el('bulkText').value=text;el('bulkPeriod').value='';el('bulkType').value='対象レース';el('bulkDup').value='skip';
+  el('bulkKind').value='main';el('bulkPreview').onclick();
+  const h=el('bulkResult').innerHTML;
+  check('別の種類：本編で取り込もうとすると、プレ・オープニングにすでにあると知らせる',h.includes('別の種類ですでにあります（1件）')&&h.includes('（プレ・オープニングにすでにあります）')&&h.includes('「種類の指定がないとき」を「プレ・オープニング」にして'),short(h));
+  check('別の種類：知らせても取り込みは止めない',el('bulkImport').disabled===false);
+  el('bulkKind').value='pre';el('bulkPreview').onclick();
+  check('別の種類：同じ種類なら知らせない',!el('bulkResult').innerHTML.includes('別の種類ですでにあります'),short(el('bulkResult').innerHTML));
+}
+
 // ---- 4. 戦績出力のテキストを貼り戻すと、同じ記録に戻る ----
 {
   const app=loadApp();

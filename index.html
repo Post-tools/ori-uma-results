@@ -374,6 +374,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <li>「内容を確認する」を押します。取り込む件数、同じ記録がすでにある件数、読み取れない行（エラー）が出ます。エラーがあるときは、行を直してください。見出しが無い結果は、ここでレース名を入れます（入れた名前は、下の一覧にもすぐ出ます。その名前で記録されます）。</li>
 <li>内容がよければ「この内容で取り込む」を押します。取り込むと、確認の画面は記録した内容に変わり、入力欄は空になります（次の結果をすぐ貼れます）。やめるときは「取り込みをやめる」を押します（何も保存されず、貼り付けたテキストは残ります）。</li>
 </ol>
+<p>同じ開催時期・レース名の記録が、別の種類（プレ・オープニング／本編）ですでにあるときは、確認の画面で知らせます。種類がちがうと別の記録として足されるので、「種類の指定がないとき」が合っているか確かめてください（取り込みは止めません）。</p>
 <p>取り込んだ直後は、「直前の取り込みを取り消す」で元に戻せます。取り消すと、取り込んだテキストが入力欄に戻ります。「見本を入れる」で、すぐ試せます。</p>
 <p><b>あとから着順が分かったとき：</b>同じレースの結果を「ホープフルステークス」の行と「1着　名前」の行で貼り、「同じ記録（…）がすでにあるとき」を「着順を足す・直す」にして取り込みます。同じ名前の人は新しい着順になり、いない人は足されます（「着順なし」の行で、入っている着順は消えません）。開催時期を書かなくても、すでにある同じレース名の記録を探して、その開催時期に入れます。確認の画面に、着順を直す人・足す人が出ます。</p>
 <p class="muted">注意：戦績出力のテキストで備考にカッコが付く形（例：「サンプル（15pt）」）は、取り込み時に、最後のカッコの中を備考として読み取ります。名前の最後に「（NPC）」のようなカッコが付く名前は、備考として扱われます。そのような名前は、「1レースずつ手で入力する」から入れてください。</p>
@@ -1292,12 +1293,17 @@ $('bulkPreview').onclick=()=>{
     html+=`<p><b>取り込む内容：レース ${r.recs.length}件／着順 ${total}行／名前 ${names.size}名</b></p>`;
     const mode=$('bulkDup').value;
     const plan=bulkMergePlan(r.recs);
+    // 同じ開催時期・レース名の記録が、別の種類（プレ・オープニング／本編）ですでにあるか（種類のまちがいで二重に記録しないように知らせる）
+    const other=r.recs.map(x=>exist.has(bulkKey(x))?null:[...new Set(db.records.filter(y=>y.kind!==x.kind&&y.period===x.period&&raceNorm(y.race)===raceNorm(x.race)).map(y=>y.kind))]).map(k=>k&&k.length?k:null);
+    const otherN=other.filter(Boolean).length;
+    if(otherN){const ks=[...new Set(other.filter(Boolean).flat())];const now=[...new Set(r.recs.filter((x,i)=>other[i]).map(x=>x.kind))];
+      html+=`<p class="status err"><b>同じ開催時期・レース名の記録が、別の種類ですでにあります（${otherN}件）。いまは「${now.map(k=>KIND_LABEL[k]).join('・')}」の記録として取り込むため、このまま取り込むと「${ks.map(k=>KIND_LABEL[k]).join('・')}」の記録と二重になります。前に「${ks.map(k=>KIND_LABEL[k]).join('・')}」で取り込んだレースなら、上の「種類の指定がないとき」を「${KIND_LABEL[ks[0]]}」にして、もう一度「内容を確認する」を押してください。</b></p>`}
     if(dupN)html+=`<p class="warn">すでにある記録と同じもの：${dupN}件（${mode==='skip'?'取り込みません':mode==='replace'?'置き換えます':mode==='merge'?'着順を足す・直す（下の一覧に、変わるところを出しています）':'別の記録として追加します'}）</p>`;
     // 「取り込まない」のままだと、すでにある記録に着順を足せないので知らせる
     if(mode==='skip'&&r.recs.some((x,i)=>exist.has(bulkKey(x))&&plan[i]&&(plan[i].changed.length||plan[i].added.length)))html+=`<p class="warn"><b>すでにある記録に、着順を足したり直したりできる内容があります。足すときは、上の「同じ記録（…）がすでにあるとき」を「着順を足す・直す」にして、もう一度「内容を確認する」を押してください。</b></p>`;
     if(inTextDup)html+=`<p class="warn">貼り付けたテキストの中に、同じ記録が重なっているもの：${inTextDup}件</p>`;
     if(unnamedN)html+=`<p class="warn"><b>レース名の無い結果が${unnamedN}件あります。下の欄にレース名を入れてから取り込んでください。</b></p><div>`+r.recs.map((x,i)=>x.needsName?`<div style="margin:6px 0"><label for="bulkName${i}">レース名（${esc(x.results.slice(0,3).map(y=>y.name).join('、'))}${x.results.length>3?' ほか':''}）</label><input id="bulkName${i}" data-bulkname="${i}" type="text" placeholder="例：皐月賞"></div>`:'').join('')+`</div>`;
-    html+=`<div style="max-height:260px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:4px 8px;margin-top:6px">`+r.recs.slice(0,200).map((x,i)=>`<div class="member-row"><span class="pill">${KIND_LABEL[x.kind]}</span><span>${esc(x.period)}</span><b${x.needsName?` data-bulkrow="${i}"`:''}>${x.needsName?BULK_NONAME_HTML:esc(x.race)}</b><span class="muted">［${esc(typeOf(x))}］${x.results.length}名${exist.has(bulkKey(x))?`　<span class="warn">（すでにあります${mode==='merge'&&plan[i]?`：${esc(mergeLabel(plan[i]))}`:''}）</span>`:''}</span></div>`).join('')+(r.recs.length>200?`<p class="muted">ほか${r.recs.length-200}件</p>`:'')+`</div>`;
+    html+=`<div style="max-height:260px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:4px 8px;margin-top:6px">`+r.recs.slice(0,200).map((x,i)=>`<div class="member-row"><span class="pill">${KIND_LABEL[x.kind]}</span><span>${esc(x.period)}</span><b${x.needsName?` data-bulkrow="${i}"`:''}>${x.needsName?BULK_NONAME_HTML:esc(x.race)}</b><span class="muted">［${esc(typeOf(x))}］${x.results.length}名${exist.has(bulkKey(x))?`　<span class="warn">（すでにあります${mode==='merge'&&plan[i]?`：${esc(mergeLabel(plan[i]))}`:''}）</span>`:''}${other[i]?`　<span class="status err">（${other[i].map(k=>KIND_LABEL[k]).join('・')}にすでにあります）</span>`:''}</span></div>`).join('')+(r.recs.length>200?`<p class="muted">ほか${r.recs.length-200}件</p>`:'')+`</div>`;
   }else if(!r.errors.length)html+='<p class="muted">取り込めるレースが見つかりませんでした。</p>';
   $('bulkResult').innerHTML=html;$('bulkCancel').hidden=false;
   if(r.errors.length)return setStatus('bulkStatus','エラーを直してから、もう一度「内容を確認する」を押してください。',true);
