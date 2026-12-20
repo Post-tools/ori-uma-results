@@ -215,6 +215,89 @@ const short=x=>JSON.stringify(x).slice(0,300);
   }
 }
 
+// ---- 4b. プレ・オープニングの記録は、区分もプレ・オープニングとして扱う（12/20 追加） ----
+{
+  const app=loadApp();
+  const el=id=>app.ctx.document.getElementById(id);
+  app.run(`db.records=[
+    {id:'p1',period:'ジュニア6月後半',race:'アルテミスS',type:'対象外レース',kind:'pre',results:[{rank:'1',name:'A',note:''}]},
+    {id:'p2',period:'ジュニア6月後半',race:'新潟2歳S',type:'対象レース',kind:'pre',results:[{rank:'1',name:'B',note:''}]},
+    {id:'m1',period:'第1ターン',race:'凱旋門賞',type:'海外レース',kind:'main',results:[{rank:'1',name:'C',note:''}]},
+    {id:'m2',period:'第1ターン',race:'皐月賞',type:'対象レース',kind:'main',results:[{rank:'1',name:'D',note:''}]}];
+    db.periods=['ジュニア6月後半','第1ターン'];`);
+  // 保存データの type は変えない（古い版で開いても、本編に戻しても困らないように）
+  check('プレ・オープニング：保存データの区分はそのまま',app.run('db.records.map(r=>r.type).join()')==='対象外レース,対象レース,海外レース,対象レース');
+  check('プレ・オープニング：区分はプレ・オープニング、本編は今までどおり',app.run('db.records.map(typeOf).join()')==='プレ・オープニング,プレ・オープニング,海外レース,対象レース');
+  // 同じ開催時期の中は、入力した順（区分で並べ替えない）
+  check('プレ・オープニング：入力した順に並ぶ',app.run(`recordsOf({period:'ジュニア6月後半',kind:'pre'}).map(r=>r.id).join()`)==='p1,p2');
+  // 記録一覧
+  el('listKind').value='__all';el('listPeriod').value='__all';el('listQuery').value='';
+  app.run('drawList()');
+  const list=el('recList').innerHTML;
+  check('記録一覧：プレ・オープニングの記録は［プレ・オープニング］と出る',(list.match(/［プレ・オープニング］/g)||[]).length===2&&list.includes('［海外レース］')&&!list.includes('［対象外レース］'),short(list));
+  // 表計算ソフト用の書き出し
+  el('outPeriod').value='__all';el('outKind').value='__all';el('outNote').checked=false;
+  const rows=app.run('sheetRows()');
+  check('書き出し：区分の列にプレ・オープニングと出る',rows[0][2]==='プレ・オープニング'&&rows[1][2]==='プレ・オープニング'&&rows[2][2]==='対象レース'&&rows[3][2]==='海外レース',short(rows));
+  // テキスト：区分の見出しだけを付けると「▼プレ・オープニング」、種類の見出しも付けると重ねて出さない
+  el('outPerLine').value='1';el('outSortPeriod').checked=true;el('outTypeHead').checked=true;el('outKindHead').checked=false;
+  const t1=app.run('buildText()');
+  check('戦績出力：区分の見出しに▼プレ・オープニングと出る',t1.includes('▼プレ・オープニング\n■アルテミスS\n1着　A\n\n■新潟2歳S')&&!t1.includes('▼対象外レース'),t1);
+  el('outKindHead').checked=true;
+  const t2=app.run('buildText()');
+  check('戦績出力：種類の見出しがあるときは▼プレ・オープニングを重ねない',t2.includes('◆プレ・オープニング')&&!t2.includes('▼プレ・オープニング')&&t2.includes('▼対象レース'),t2);
+  // 貼り戻すと、同じ種類・区分に戻る（区分の見出しだけ／種類の見出しだけ／両方）
+  const eff=list=>JSON.stringify(list.map(x=>[x.kind,x.period,x.kind==='pre'?'プレ・オープニング':x.type,x.race]));
+  for(const [tk,kk] of [[true,false],[true,true]]){
+    el('outTypeHead').checked=tk;el('outKindHead').checked=kk;
+    const text=app.run('buildText()');
+    const r=app.ctx.parseBulkResults(text,{period:'',kind:'main',type:'対象レース'});
+    const want=eff(app.run('db.records.filter(r=>r.kind==="pre").concat(recordsOf({period:"第1ターン",kind:"main"}))'));
+    check(`戦績出力→貼り戻し：プレ・オープニング（区分の見出しあり・種類の見出し${kk?'あり':'なし'}）`,r.errors.length===0&&r.warns.length===0&&eff(r.recs)===want,`出力\n${text}\n   読み取り ${eff(r.recs)}`);
+  }
+  // 以前の形（◆プレ・オープニングの下に▼対象外レース）も、プレ・オープニングとして読める
+  {const r=app.ctx.parseBulkResults('◆プレ・オープニング\n【11月前半】\n▼対象外レース\n■萩S\n1着　A\n\n◆本編\n【第1ターン】\n■皐月賞\n1着　B',{period:'',kind:'main',type:'対象レース'});
+   check('取り込み：◆プレ・オープニングの下の▼対象外レースは、プレ・オープニングのまま',r.errors.length===0&&r.recs[0].kind==='pre'&&app.run('typeOf')(r.recs[0])==='プレ・オープニング'&&r.recs[1].kind==='main'&&r.recs[1].type==='対象レース',short(r.recs))}
+  // まとめて取り込む：種類の指定がプレ・オープニングなら、海外の見出しでも区分はプレ・オープニング。確認の画面にもそう出る
+  {
+    el('bulkText').value='🏆 【モーリス・ド・ゲスト賞（海外ＧⅠ）】\n1着: X - 総合 3pt\n\n・サウジアラビアRC\n1着: Y';
+    el('bulkPeriod').value='10月前半';el('bulkKind').value='pre';el('bulkType').value='対象レース';el('bulkDup').value='skip';el('bulkPtsNote').checked=false;
+    el('bulkPreview').onclick();
+    const pv=el('bulkResult').innerHTML;
+    check('まとめて取り込む：確認の画面で［プレ・オープニング］と出る',(pv.match(/［プレ・オープニング］/g)||[]).length===2&&!pv.includes('［対象レース］')&&!pv.includes('［海外レース］'),short(pv));
+    el('bulkImport').onclick();
+    const got=app.run(`db.records.filter(r=>r.period==='10月前半').map(r=>r.kind+':'+typeOf(r)).join()`);
+    check('まとめて取り込む：プレ・オープニングとして記録される',got==='pre:プレ・オープニング,pre:プレ・オープニング',got);
+  }
+}
+
+// ---- 4c. 記録入力：種類がプレ・オープニングなら区分もプレ・オープニング（12/20 追加） ----
+{
+  const app=loadApp();
+  const el=id=>app.ctx.document.getElementById(id);
+  el('periodKind').value='main';el('raceType').value='海外レース';el('raceType')._on.change();
+  el('periodKind').value='pre';el('periodKind')._on.change();
+  check('記録入力：プレ・オープニングにすると区分がプレ・オープニングになり、選べなくなる',el('raceType').value==='プレ・オープニング'&&el('raceType').disabled===true,short({v:el('raceType').value,d:el('raceType').disabled}));
+  el('periodKind').value='main';el('periodKind')._on.change();
+  check('記録入力：本編に戻すと、前に選んでいた区分に戻る',el('raceType').value==='海外レース'&&el('raceType').disabled===false,short({v:el('raceType').value}));
+  // プレ・オープニングで保存
+  el('periodKind').value='pre';el('periodKind')._on.change();
+  el('period').value='11月前半';el('race').value='萩S';app.run(`rowsData=[{rank:'1',name:'A',note:''}]`);
+  el('saveRec').onclick();
+  const r=app.run('db.records[0]');
+  check('記録入力：プレ・オープニングで保存でき、保存データの区分は対象レース等のまま',app.run('db.records.length')===1&&r.kind==='pre'&&['対象レース','対象外レース','海外レース'].includes(r.type)&&app.run('typeOf')(r)==='プレ・オープニング',short(r));
+  // 既存のプレ・オープニングの記録を編集して保存しても、保存データの区分は変わらない
+  app.run(`db.records=[{id:'x',period:'11月前半',race:'萩S',type:'対象外レース',kind:'pre',results:[{rank:'1',name:'A',note:''}]}]`);
+  el('recList')._on.click({target:{dataset:{edit:'x'}}});
+  check('記録の編集：プレ・オープニングの記録は区分がプレ・オープニングと出る',el('raceType').value==='プレ・オープニング'&&el('raceType').disabled===true,short({v:el('raceType').value}));
+  el('saveRec').onclick();
+  check('記録の編集：保存しても、保存データの区分（対象外レース）は変わらない',app.run('db.records[0].type')==='対象外レース'&&app.run('db.records[0].kind')==='pre',short(app.run('db.records[0]')));
+  // 編集をやめると本編・対象レースに戻る
+  el('recList')._on.click({target:{dataset:{edit:'x'}}});
+  el('cancelEdit').onclick();
+  check('記録の編集：やめると本編・対象レースに戻り、区分が選べる',el('periodKind').value==='main'&&el('raceType').value==='対象レース'&&el('raceType').disabled===false,short({k:el('periodKind').value,v:el('raceType').value}));
+}
+
 // ---- 5. 保存データの読み込み（古い形・壊れた行） ----
 {
   // 古い形：記録に kind が無く、periodKinds で種類を持っていた
