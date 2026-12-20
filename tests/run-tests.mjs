@@ -1,0 +1,174 @@
+// 戦績まとめツールの自動テスト（追加のインストールは不要。Node.js だけで動きます）
+// 使い方：リポジトリの一番上のフォルダで  node tests/run-tests.mjs
+// 合格：最後に「失敗 0件」と出て、終了コードが 0。
+// しくみ：index.html の中のプログラムを、画面の部品を「何もしない身代わり」に置き換えて動かし、
+//         読み取り・保存データの整え方・出力の関数を直接呼んで確かめます。画面の見た目は確かめられません。
+import fs from 'fs';
+import vm from 'vm';
+import path from 'path';
+import {fileURLToPath} from 'url';
+
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
+const main=scripts[scripts.length-1];
+
+// 画面の部品の身代わり（値は覚えるが、表示はしない）
+function fakeElement(){
+  return {value:'',checked:false,disabled:false,textContent:'',innerHTML:'',title:'',className:'',hidden:false,open:false,
+    options:[],style:{},dataset:{},files:[],
+    classList:{add(){},remove(){},toggle(){}},
+    addEventListener(){},removeEventListener(){},setAttribute(){},getAttribute(){return null},focus(){},select(){},click(){},remove(){},
+    scrollIntoView(){},querySelectorAll(){return []},querySelector(){return null},appendChild(){}};
+}
+function loadApp(storage={}){
+  const els=new Map();
+  const store=new Map(Object.entries(storage));
+  const errors=[];
+  const document={
+    getElementById(id){if(!els.has(id))els.set(id,fakeElement());return els.get(id)},
+    querySelectorAll(){return []},querySelector(){return null},
+    documentElement:fakeElement(),body:fakeElement(),createElement:()=>fakeElement(),execCommand(){}
+  };
+  // 「1行に並べる人数」の選択肢（起動時に読む）
+  document.getElementById('outPerLine').options=['1','2','3','4','5'].map(value=>({value}));
+  const ctx={
+    document,console,
+    localStorage:{getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)},
+    crypto:{randomUUID:()=>Math.random().toString(16).slice(2)},
+    navigator:{clipboard:{writeText:async()=>{}}},
+    matchMedia:()=>({matches:false,addEventListener(){},addListener(){}}),
+    alert:m=>errors.push('alert: '+m),confirm:()=>true,prompt:()=>null,
+    scrollTo(){},setTimeout,TextEncoder,Blob,URL:{createObjectURL:()=>'blob:',revokeObjectURL(){}},
+  };
+  ctx.window=ctx;
+  vm.createContext(ctx);
+  vm.runInContext(main,ctx);
+  return {ctx,els,store,errors,run:code=>vm.runInContext(code,ctx)};
+}
+
+let pass=0,fail=0;
+function check(name,ok,detail){
+  if(ok){pass++;return}
+  fail++;console.log(`✗ ${name}`+(detail?`\n   ${detail}`:''));
+}
+const short=x=>JSON.stringify(x).slice(0,300);
+
+// ---- 1. 起動 ----
+{
+  const app=loadApp();
+  check('起動：空のデータで開ける',app.errors.length===0,short(app.errors));
+}
+
+// ---- 2. ダイスツールの結果テキストの取り込み（5つの形 × 位/着 × 累計あり/なし、レース名なし） ----
+{
+  const app=loadApp();
+  const fx=JSON.parse(fs.readFileSync(path.join(root,'tests/fixtures/dice-tool-results.json'),'utf8'));
+  for(const c of fx.cases){
+    const r=app.ctx.parseBulkResults(c.text,{period:'第1ターン',kind:'main',type:'対象レース',ptsNote:true});
+    const got=r.recs.map(x=>({race:x.race,needsName:!!x.needsName,type:x.type,results:x.results.map(y=>[y.rank,y.name,y.note])}));
+    const want=c.expect.map(x=>({race:x.race,needsName:!!x.needsName,type:x.type,results:x.results.map(([rank,name,pts])=>[rank,name,pts])}));
+    let ok=r.errors.length===0&&got.length===want.length;
+    if(ok)want.forEach((w,i)=>{const g=got[i];
+      if(g.race!==w.race||g.needsName!==w.needsName||g.type!==w.type||g.results.length!==w.results.length)ok=false;
+      else w.results.forEach(([rank,name,pts],j)=>{const [gr,gn,note]=g.results[j];if(gr!==rank||gn!==name||!note.startsWith(pts+'pt'))ok=false})});
+    check(`ダイスツールの結果：${c.name}`,ok,`エラー ${short(r.errors)} / 読み取り ${short(got)}`);
+  }
+}
+
+// ---- 3. スレの結果・戦績出力のテキストの取り込み ----
+{
+  const app=loadApp();
+  const P=(text,def={})=>app.ctx.parseBulkResults(text,{period:'第1ターン',kind:'main',type:'対象レース',ptsNote:false,...def});
+  const brief=r=>r.recs.map(x=>`${x.race||'(名前なし)'}[${x.type}]:`+x.results.map(y=>y.rank+y.name+(y.note?`(${y.note})`:'')).join(','));
+  const cases=[
+    ['見本（戦績出力の形）',app.run('BULK_SAMPLE'),['アルテミスS[対象レース]:1サンコウニシテネ(逃げ切り),2タイコウスルヨ,3マケルキシナイ','皐月賞[対象レース]:1タイコウスルヨ,2サンコウニシテネ,競走中止マケルキシナイ']],
+    ['見本（スレの結果）',app.run('BULK_SAMPLE_THREAD'),['モーリス・ド・ゲスト賞[海外レース]:1海外ウマ娘A,2海外ウマ娘B,3サンコウニシテネ','関屋記念[対象レース]:1タイコウスルヨ,2マケルキシナイ','(名前なし)[対象レース]:1サンコウニシテネ,2名も無きウマ娘B,3名も無きウマ娘A']],
+    ['記号の無いレース名と「1. 名前 (86)」','・JBCスプリント\n1着:サンコウニシテネ\n2着:名もなきウマ娘B\n\n1. タイコウスルヨ (86)\n2. マケルキシナイ (67)',['JBCスプリント[対象レース]:1サンコウニシテネ,2名もなきウマ娘B','(名前なし)[対象レース]:1タイコウスルヨ,2マケルキシナイ']],
+    ['「1着 名前 (69) 着差」が2レース続く','1着 プリティタレット (69) ---\n2着 マウニャア (68) アタマ\n3着 アリュシアクレスト (66) 1/2\n3着 ティアーズティアラ (66) 同着\n1着 X (50) ---\n2着 Y (40) 1 1/4馬身',['(名前なし)[対象レース]:1プリティタレット,2マウニャア,3アリュシアクレスト,3ティアーズティアラ','(名前なし)[対象レース]:1X,2Y']],
+    ['■のレースの下に「1着 名前 (69) 着差」','■皐月賞\n1着 プリティタレット (69) ---\n2着 マウニャア (68) アタマ',['皐月賞[対象レース]:1プリティタレット,2マウニャア']],
+    ['■のレースの下に「1着: 名前」（12/17 修正）','【第2ターン】\n■有馬記念\n1着: A\n2着: B',['有馬記念[対象レース]:1A,2B']],
+    ['■のレースの下に「1. 名前」（12/17 修正）','【第2ターン】\n■有馬記念\n1. A\n2. B',['有馬記念[対象レース]:1A,2B']],
+    ['1行に複数人（備考のカッコの中の／は区切らない）','【第2ターン】\n▼海外レース\n■凱旋門賞\n1着　A（快勝／大差）／2着　B\n競走中止　C',['凱旋門賞[海外レース]:1A(快勝／大差),2B,競走中止C']],
+    ['■のレースの下に半角の「/」で並べた形・行末の全角スペース（12/20 修正）','【第1ターン】\n■関屋記念\n1着　タイコウスルヨ/2着　マケルキシナイ\n\n■ダービー\n1着　サンコウニシテネ/2着　名も無きウマ娘B/3着　名も無きウマ娘A\n\n■モーリス・ド・ゲスト賞\n1着　海外ウマ娘A/2着　海外ウマ娘B/3着　サンコウニシテネ　',['関屋記念[対象レース]:1タイコウスルヨ,2マケルキシナイ','ダービー[対象レース]:1サンコウニシテネ,2名も無きウマ娘B,3名も無きウマ娘A','モーリス・ド・ゲスト賞[対象レース]:1海外ウマ娘A,2海外ウマ娘B,3サンコウニシテネ']],
+    ['名前の中の半角「/」は区切らない','■皐月賞\n1着　A/B\n2着　C',['皐月賞[対象レース]:1A/B,2C']],
+    ['閉じかっこの欠けた見出し','🏆 【関屋記念（GⅢ 結果\n1位: A - 総合 3pt\n2位: B - 総合 2pt',['関屋記念[対象レース]:1A,2B']],
+  ];
+  for(const [name,text,want] of cases){const r=P(text);const got=brief(r);check(`取り込み：${name}`,r.errors.length===0&&JSON.stringify(got)===JSON.stringify(want),`エラー ${short(r.errors)} / 読み取り ${short(got)}`)}
+  // 開催時期が無いときはエラーで止まる
+  {const r=P('■皐月賞\n1着　A',{period:''});check('取り込み：開催時期が無いとエラーになる',r.errors.length>=1&&r.recs.length===0,short(r))}
+}
+
+// ---- 3b. 「内容を確認する」のあと「取り込みをやめる」を押すと、何も保存されない（12/20 追加） ----
+{
+  const app=loadApp();
+  const el=id=>app.ctx.document.getElementById(id);
+  const text='【第1ターン】\n■関屋記念\n1着　タイコウスルヨ/2着　マケルキシナイ';
+  el('bulkText').value=text;el('bulkKind').value='main';el('bulkType').value='対象レース';el('bulkDup').value='skip';
+  el('bulkPreview').onclick();
+  check('取り込みをやめる：確認のあと、取り込むボタンとやめるボタンが押せる',el('bulkImport').disabled===false&&el('bulkCancel').hidden===false,short({imp:el('bulkImport').disabled,cancel:el('bulkCancel').hidden}));
+  el('bulkCancel').onclick();
+  check('取り込みをやめる：記録は増えず、保存もされない',app.run('db.records.length')===0&&!app.store.has('oriuma_results_v1'),short(app.run('db.records')));
+  check('取り込みをやめる：確認の画面が閉じ、貼り付けたテキストは残る',el('bulkImport').disabled===true&&el('bulkCancel').hidden===true&&el('bulkResult').innerHTML===''&&el('bulkText').value===text,short({imp:el('bulkImport').disabled,res:el('bulkResult').innerHTML}));
+  // やめたあと、取り込むボタンを押しても何も起きない
+  el('bulkImport').onclick();
+  check('取り込みをやめる：そのあと取り込むボタンを押しても取り込まれない',app.run('db.records.length')===0,short(app.run('db.records')));
+  // もう一度確認すれば、ふつうに取り込める
+  el('bulkPreview').onclick();el('bulkImport').onclick();
+  check('取り込みをやめる：もう一度確認すれば取り込める',app.run('db.records.length')===1&&app.store.has('oriuma_results_v1')&&el('bulkCancel').hidden===true,short(app.run('db.records')));
+}
+
+// ---- 4. 戦績出力のテキストを貼り戻すと、同じ記録に戻る ----
+{
+  const app=loadApp();
+  app.run(`db.records=[
+    {id:'a',period:'ジュニア6月後半',race:'アルテミスS',type:'対象レース',kind:'pre',results:[{rank:'1',name:'サンコウニシテネ',note:'逃げ切り（大差）'},{rank:'2',name:'タイコウスルヨ',note:''},{rank:'競走中止',name:'マケルキシナイ',note:''}]},
+    {id:'b',period:'第1ターン',race:'皐月賞',type:'対象外レース',kind:'main',results:[{rank:'1',name:'ソラ',note:''},{rank:'2',name:'ヒカリ',note:'15pt'},{rank:'3',name:'ミライ',note:''},{rank:'4',name:'カゼ',note:''},{rank:'5',name:'ツキ',note:''}]},
+    {id:'c',period:'第1ターン',race:'凱旋門賞',type:'海外レース',kind:'main',results:[{rank:'1',name:'ホシ',note:''}]}];
+    db.periods=['ジュニア6月後半','第1ターン'];`);
+  const el=id=>app.ctx.document.getElementById(id);
+  el('outPeriod').value='__all';el('outKind').value='__all';
+  for(const per of ['1','2','3','5']){
+    el('outPerLine').value=per;el('outNote').checked=true;el('outTypeHead').checked=true;el('outKindHead').checked=true;el('outSortPeriod').checked=true;
+    const text=app.run('buildText()');
+    const r=app.ctx.parseBulkResults(text,{period:'',kind:'main',type:'対象レース'});
+    const norm=list=>list.map(x=>[x.kind,x.period,x.type,x.race,app.ctx.sortedResults(x.results).map(y=>[y.rank,y.name,y.note])]);
+    const want=JSON.stringify(norm(app.run('db.records'))),got=JSON.stringify(norm(r.recs));
+    check(`戦績出力→貼り戻し：1行に${per}人`,r.errors.length===0&&want===got,`出力\n${text}\n   読み取り ${got.slice(0,300)}`);
+  }
+}
+
+// ---- 5. 保存データの読み込み（古い形・壊れた行） ----
+{
+  // 古い形：記録に kind が無く、periodKinds で種類を持っていた
+  const old={version:1,periods:['A'],periodKinds:{A:'pre'},records:[{id:'x',period:'A',race:'R',results:[{rank:1,name:'N'}]}]};
+  const app=loadApp({oriuma_results_v1:JSON.stringify(old)});
+  const r=app.run('db.records[0]');
+  check('読み込み：古い形の種類（periodKinds）を引き継ぐ',r.kind==='pre'&&r.type==='対象レース'&&r.results[0].rank==='1',short(r));
+  // 壊れた行（null）があっても、ほかの記録は読める（12/17 修正）
+  const app2=loadApp({oriuma_results_v1:JSON.stringify({records:[null,'x',{period:'A',race:'R',results:[null,{rank:'1',name:'N'}]}]})});
+  check('読み込み：壊れた行があっても、ほかの記録は読める',app2.run('db.records.length')===1&&app2.run('db.records[0].results.length')===1,short(app2.run('db.records')));
+  // マネージャーの候補の形がおかしくても、画面が開ける（12/17 修正）
+  const app3=loadApp({oriuma_results_v1:JSON.stringify({records:[],mgr:{turns:'x',races:5,names:null,entries:{}}})});
+  check('読み込み：マネージャーの候補の形がおかしくても開ける',app3.errors.length===0&&Array.isArray(app3.run('db.mgr.turns')),short(app3.errors));
+  // 保存名は変えない
+  check('保存名：oriuma_results_v1 のまま',app.run('KEY')==='oriuma_results_v1');
+}
+
+// ---- 6. 表計算ソフト用の書き出し ----
+{
+  const app=loadApp();
+  app.run(`db.records=[{id:'a',period:'第1ターン',race:'皐月賞',type:'対象レース',kind:'main',results:[{rank:'1',name:'=A',note:'メモ, "引用"'},{rank:'競走中止',name:'B',note:''}]}];db.periods=['第1ターン'];`);
+  const el=id=>app.ctx.document.getElementById(id);
+  el('outPeriod').value='__all';el('outKind').value='__all';el('outNote').checked=true;
+  const csv=app.run('buildCsv(sheetRows())');
+  check('CSV：先頭にBOM、式に見える文字に「\'」、カンマと引用符をくくる',csv.startsWith('\uFEFF時期の種類,')&&csv.includes(`本編,第1ターン,対象レース,皐月賞,1,'=A,"メモ, ""引用"""`)&&csv.includes('競走中止,B,'),short(csv));
+  // xlsx（ZIP）の形：ファイルの見出しと、中に入る6つのファイル
+  const blob=app.run('buildXlsx(sheetRows())');
+  const buf=Buffer.from(await blob.arrayBuffer());
+  const names=[];for(let i=0;i<buf.length-4;i++)if(buf.readUInt32LE(i)===0x02014b50){const n=buf.readUInt16LE(i+28);names.push(buf.slice(i+46,i+46+n).toString())}
+  check('xlsx：ZIPの中身がそろっている',buf.readUInt32LE(0)===0x04034b50&&names.length===6&&names.includes('xl/worksheets/sheet1.xml'),short(names));
+}
+
+console.log(`\n合格 ${pass}件／失敗 ${fail}件`);
+process.exit(fail?1:0);
