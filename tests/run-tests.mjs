@@ -529,6 +529,29 @@ const short=x=>JSON.stringify(x).slice(0,300);
   check('読み飛ばした行の着順の欄：「降着」「失格」「1着」「１位」「十二着」「優勝」「」を読む',JSON.stringify(['降着','失格','1着','１位','十二着','優勝',''].map(rk))===JSON.stringify(['降着','失格','1','1','12','1','着順なし']),short(['降着','失格','1着','１位','十二着','優勝',''].map(rk)));
 }
 
+// ---- 3q. 確認の画面の下に、どの設定で取り込むかを出す・チェックしたら古い知らせを消す（12/21 追加） ----
+{
+  const app=loadApp();
+  const el=id=>app.ctx.document.getElementById(id);
+  const parts=new Map();const part=sel=>{if(!parts.has(sel))parts.set(sel,{...app.ctx.document.createElement('x'),dataset:{}});return parts.get(sel)};
+  app.ctx.document.querySelector=sel=>part(sel);
+  el('bulkText').value='【出走者】サンプルA\n6月後半　メイクデビューを勝ち上がれて何よりじゃ';el('bulkPeriod').value='';el('bulkKind').value='pre';el('bulkType').value='対象レース';el('bulkDup').value='merge';
+  el('bulkPreview').onclick();
+  const h=el('bulkResult').innerHTML;const tail=h.slice(h.lastIndexOf('取り込みの設定'));
+  check('確認の画面の下に、取り込みの設定（種類・区分）の但し書きが出る',h.includes('取り込みの設定')&&tail.includes('【プレ・オープニング】')&&tail.includes('data-bulkact="import"'),short(tail.slice(0,400)));
+  check('確認の画面の下に、同じ記録があるときの選び方の欄が出て、今の選択が選ばれている',/<select data-bulkdup[^>]*>/.test(tail)&&/<option value="merge" selected>/.test(tail),short(tail.slice(0,600)));
+  // 下の欄で選び直すと、上の欄も同じになる
+  const on=el('bulkResult')._on||{};
+  on.change&&on.change({target:{dataset:{bulkdup:''},value:'replace'}});
+  check('下の欄で選び直すと、上の「同じ記録が…」の欄も同じになる',el('bulkDup').value==='replace',short(el('bulkDup').value));
+  // チェックを入れる前に取り込みを押したときの知らせは、チェックを入れたら消える
+  el('bulkImport').onclick();
+  const before=el('bulkStatus').textContent;
+  part('[data-bulkskip="0"]').checked=true;
+  on.change&&on.change({target:{dataset:{bulkskip:'0'},type:'checkbox',checked:true}});
+  check('チェックを入れると、「取り込むレースがありません」の古い知らせが消える',before.includes('取り込むレースがありません')&&el('bulkStatus').textContent==='',short([before,el('bulkStatus').textContent]));
+}
+
 // ---- 4. 戦績出力のテキストを貼り戻すと、同じ記録に戻る ----
 {
   const app=loadApp();

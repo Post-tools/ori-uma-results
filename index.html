@@ -186,7 +186,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <div><label for="bulkPeriod">開催時期の指定がないときの開催時期（任意）</label><input id="bulkPeriod" type="text" placeholder="例：第1ターン"></div>
 <div><label for="bulkKind">種類の指定がないとき</label><select id="bulkKind"><option value="main">本編</option><option value="pre">プレ・オープニング</option></select></div>
 <div><label for="bulkType">区分の指定がないとき（本編の記録に使います）</label><select id="bulkType"><option>対象レース</option><option>対象外レース</option><option>海外レース</option></select></div>
-<div><label for="bulkDup">同じ記録（種類・開催時期・レース名が同じもの）がすでにあるとき</label><select id="bulkDup"><option value="skip">取り込まない（いまの記録を残す）</option><option value="merge">着順を足す・直す（同じ名前の人は新しい着順に、いない人は足す）</option><option value="replace">置き換える（着順を新しい内容にする）</option><option value="add">別の記録として追加する</option></select></div>
+<div><label for="bulkDup">同じ記録（種類・開催時期・レース名が同じもの）がすでにあるとき</label><select id="bulkDup"></select></div>
 </div>
 <p class="muted" style="margin:0 0 4px">種類がプレ・オープニングの記録は、区分もプレ・オープニングになります（対象レース・対象外レース・海外レースには分けません）。</p>
 <label><input id="bulkPtsNote" type="checkbox"> スレの結果の合計ポイント（pt）と同着判定の出目を、備考に入れる</label>
@@ -520,6 +520,9 @@ function sortedResults(list){
 }
 
 const KIND_LABEL={pre:'プレ・オープニング',main:'本編'};
+// まとめて取り込むの「同じ記録がすでにあるとき」の選択肢（上の欄と、確認の画面の下の欄で使う）
+const BULK_DUP_MODES=[['skip','取り込まない（いまの記録を残す）'],['merge','着順を足す・直す（同じ名前の人は新しい着順に、いない人は足す）'],['replace','置き換える（着順を新しい内容にする）'],['add','別の記録として追加する']];
+const bulkDupOptions=v=>BULK_DUP_MODES.map(([k,t])=>`<option value="${k}"${k===v?' selected':''}>${t}</option>`).join('');
 // この人数以上のレースは、記録一覧で名前を横に並べて折り返し、戦績出力のテキストでも1行に複数人を並べる
 // （いまは全部のレースを横並びにそろえるため 1。人数で切り替えたいときは、この数字を変える）
 const WRAP_FROM=1;
@@ -1379,6 +1382,11 @@ $('bulkResult').addEventListener('click',ev=>{
     $('bulkKind').value=b.dataset.kind;$('bulkPreview').onclick();
     keep.forEach(([k,i,v])=>{const e=document.querySelector(`[data-${k}="${i}"]`);if(!e)return;if(e.type==='checkbox')e.checked=v;else e.value=v});const top=$('bulkResult');if(top&&top.scrollIntoView)top.scrollIntoView({block:'start'})}
 });
+$('bulkResult').addEventListener('change',ev=>{
+  const t=ev.target;if(!t||!t.dataset)return;
+  if(t.dataset.bulkdup!==undefined)$('bulkDup').value=t.value;
+  setStatus('bulkStatus','');
+});
 $('bulkResult').addEventListener('input',ev=>{
   const i=ev.target?.dataset?.bulkname;if(i===undefined)return;
   const row=document.querySelector(`[data-bulkrow="${i}"]`);if(!row)return;
@@ -1395,6 +1403,8 @@ $('bulkSample').onclick=()=>{
   if($('bulkText').value.trim()&&!confirm('いま入力欄にあるテキストを、見本で置き換えます。よろしいですか？'))return;
   $('bulkText').value=BULK_SAMPLE;bulkClearPreview();setStatus('bulkStatus','見本を入れました。「内容を確認する」を押してみてください。');
 };
+$('bulkDup').innerHTML=bulkDupOptions('skip');
+$('bulkDup').addEventListener('change',()=>{const b=document.querySelector('[data-bulkdup]');if(b)b.value=$('bulkDup').value});
 $('bulkPreview').onclick=()=>{
   const text=$('bulkText').value;
   bulkParsed=null;$('bulkImport').disabled=true;
@@ -1433,9 +1443,13 @@ $('bulkPreview').onclick=()=>{
     if(runnerGs.length)html+=`<p class="warn"><b>出走者の名前が書かれていないテンプレートがあります。下の欄の名前を確かめてから取り込んでください（「〜の足取り」の行から読んだ名前は、最初から入っています。テンプレートの上に「【出走者】名前」の行を書くと、入れなくてもよくなります）。</b></p>`+runnerGs.map(g=>{const rg=r.runnerGroups[g]||{line:0,hint:''};return `<div style="margin:6px 0"><label for="bulkRunner${g}">出走者の名前（${rg.line}行目からのテンプレート）</label><input id="bulkRunner${g}" data-bulkrunner="${g}" type="text" value="${esc(rg.hint)}" placeholder="例：サンプルA"></div>`}).join('');
     if(skippedRows.length)html+=`<p class="warn"><b>読み飛ばした行（${skippedRows.length}行）：着順も「出走」も書かれていないため、レースではない予定として読み飛ばしました。レースの行があれば、チェックを入れると取り込みます。レース名と着順は、その下の欄で直せます（着順が空なら「${NO_RANK}」）。</b></p><div style="max-height:220px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:4px 8px;margin:4px 0 8px">`+skippedRows.map((x,k)=>`<div style="margin:4px 0;padding-bottom:4px;border-bottom:1px dashed var(--border)"><label style="display:block;font-weight:normal"><input type="checkbox" data-bulkskip="${k}" style="width:auto;margin-right:6px">${esc(x.period)}　${esc(x.race)}${x.runner?`（${esc(x.runner)}）`:''}</label><span class="muted" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-left:22px;font-size:.9em">レース名<input data-bulkskipname="${k}" value="${esc(x.guessRace??x.race)}" style="width:14em;padding:2px 6px" aria-label="取り込むときのレース名">着順<input data-bulkskiprank="${k}" value="${esc(x.guessRank??'')}" placeholder="${NO_RANK}" style="width:6em;padding:2px 6px" aria-label="取り込むときの着順"></span></div>`).join('')+`</div>`;
     if(unnamedN)html+=`<p class="warn"><b>レース名の無い結果が${unnamedN}件あります。下の欄にレース名を入れてから取り込んでください。</b></p><div>`+r.recs.map((x,i)=>x.needsName?`<div style="margin:6px 0"><label for="bulkName${i}">レース名（${esc(x.results.slice(0,3).map(y=>y.name).join('、'))}${x.results.length>3?' ほか':''}）</label><input id="bulkName${i}" data-bulkname="${i}" type="text" placeholder="例：皐月賞"></div>`:'').join('')+`</div>`;
-    html+=`<div style="max-height:260px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:4px 8px;margin-top:6px">`+r.recs.slice(0,200).map((x,i)=>`<div class="member-row"><span class="pill">${KIND_LABEL[x.kind]}</span><span>${esc(x.period)}</span><b${x.needsName?` data-bulkrow="${i}"`:''}>${x.needsName?BULK_NONAME_HTML:esc(x.race)}</b><span class="muted">［${esc(typeOf(x))}］${x.results.length}名${exist.has(bulkKey(x))?`　<span class="warn">（すでにあります${mode==='merge'&&plan[i]?`：${esc(mergeLabel(plan[i]))}`:''}）</span>`:''}${other[i]?`　<span class="status err">（${other[i].map(k=>KIND_LABEL[k]).join('・')}にすでにあります）</span>`:''}</span></div>`).join('')+(r.recs.length>200?`<p class="muted">ほか${r.recs.length-200}件</p>`:'')+`</div>`;
+    if(r.recs.length)html+=`<div style="max-height:260px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:4px 8px;margin-top:6px">`+r.recs.slice(0,200).map((x,i)=>`<div class="member-row"><span class="pill">${KIND_LABEL[x.kind]}</span><span>${esc(x.period)}</span><b${x.needsName?` data-bulkrow="${i}"`:''}>${x.needsName?BULK_NONAME_HTML:esc(x.race)}</b><span class="muted">［${esc(typeOf(x))}］${x.results.length}名${exist.has(bulkKey(x))?`　<span class="warn">（すでにあります${mode==='merge'&&plan[i]?`：${esc(mergeLabel(plan[i]))}`:''}）</span>`:''}${other[i]?`　<span class="status err">（${other[i].map(k=>KIND_LABEL[k]).join('・')}にすでにあります）</span>`:''}</span></div>`).join('')+(r.recs.length>200?`<p class="muted">ほか${r.recs.length-200}件</p>`:'')+`</div>`;
   }else if(!r.errors.length)html+='<p class="muted">取り込めるレースが見つかりませんでした。</p>';
   // 確認の画面が長くても上へ戻らずに済むよう、いちばん下にも「取り込む」「やめる」を出す（取り込めるときだけ）
+  if(!r.errors.length&&(r.recs.length||skippedRows.length)){
+    const k=$('bulkKind').value==='pre'?'pre':'main';
+    html+=`<p class="muted" style="margin:12px 0 4px">取り込みの設定（上の欄と同じです）：種類の指定がない行は【${KIND_LABEL[k]}】、区分の指定がない行は【${k==='pre'?KIND_LABEL.pre:esc($('bulkType').value)}】として記録します。</p><label>同じ記録（種類・開催時期・レース名が同じもの）がすでにあるとき <select data-bulkdup>${bulkDupOptions($('bulkDup').value)}</select></label>`;
+  }
   if(!r.errors.length&&(r.recs.length||skippedRows.length))html+=`<div class="actions" style="margin-top:10px"><button type="button" class="primary" data-bulkact="import">この内容で取り込む</button><button type="button" data-bulkact="cancel">取り込みをやめる</button></div>`;
   $('bulkResult').innerHTML=html;$('bulkCancel').hidden=false;
   if(r.errors.length)return setStatus('bulkStatus','エラーを直してから、もう一度「内容を確認する」を押してください。',true);
