@@ -282,6 +282,60 @@ const short=x=>JSON.stringify(x).slice(0,300);
   check('新しい記録の保存：人数を知らせ、記録入力のまま',el('recStatus').textContent.includes('「2月前半／きさらぎ賞」を保存しました。着順に入っているのは2人です')&&tab==='',el('recStatus').textContent+' '+tab);
 }
 
+// ---- 3h. プレ・オープニングの戦績テンプレート（「時期　レース名　着順」の1行、●クラシック期の見出し、お休みの行、【出走者】）（12/21 追加） ----
+{
+  const app=loadApp();
+  const el=id=>app.ctx.document.getElementById(id);
+  const P=(text,def={})=>app.ctx.parseBulkResults(text,{period:'',kind:'main',type:'対象レース',ptsNote:false,records:app.run('db.records'),...def});
+  const brief=r=>r.recs.map(x=>`${x.kind}:${x.period}/${x.race}:${x.results.map(y=>y.rank+y.name).join(',')}`);
+  const tpl='●クラシック期\n11月後半　ジャパンカップ　1着\n12月前半　\n12月後半　有マ記念　4着\n●シニア期\n１月前半　\n１月後半　ペガサスワールドカップターフ　1着';
+  {const r=P('【出走者】ソロステージ\n'+tpl);
+   check('テンプレート：エラーなしで読める',r.errors.length===0,short(r.errors));
+   check('テンプレート：期の名前を付けた開催時期・レース名・着順・名前で3レース（お休みの行は記録しない）',JSON.stringify(brief(r))===JSON.stringify(['pre:クラシック11月後半/ジャパンカップ:1ソロステージ','pre:クラシック12月後半/有マ記念:4ソロステージ','pre:シニア1月後半/ペガサスワールドカップターフ:1ソロステージ']),short(brief(r)));
+   check('テンプレート：種類の指定が本編でも、プレ・オープニングとして記録する',r.recs.every(x=>x.kind==='pre'),short(r.recs.map(x=>x.kind)));}
+  {const r=P(tpl);
+   check('テンプレート：【出走者】が無いときは、名前を確認の画面で入れる印が付く',r.errors.length===0&&r.recs.length===3&&r.recs.every(x=>x.needsRunner&&x.results[0].name===''),short(r.recs));}
+  {const r=P('11月後半　ジャパンカップ　1着');
+   check('テンプレート：期の見出しが無いときは、時期をそのまま開催時期にする',JSON.stringify(brief(r))===JSON.stringify(['pre:11月後半/ジャパンカップ:1']),short(brief(r)));}
+  {const r=P('【出走者】サンプルA\n●クラシック期\n11月後半　ジャパンカップ　1着\n\n【出走者】サンプルB\n●クラシック期\n11月後半　ジャパンカップ　3着\n3月後半　大阪杯　競走中止');
+   check('テンプレート：別の人の同じレースは、1つの記録にまとめる',JSON.stringify(brief(r))===JSON.stringify(['pre:クラシック11月後半/ジャパンカップ:1サンプルA,3サンプルB','pre:クラシック3月後半/大阪杯:競走中止サンプルB']),short(brief(r)));}
+  {const r=P('【出走者】サンプルA\n●ジュニア級\n6月後半　メイクデビュー　1着');
+   check('テンプレート：「ジュニア級」の見出しも読む',JSON.stringify(brief(r))===JSON.stringify(['pre:ジュニア6月後半/メイクデビュー:1サンプルA']),short(brief(r)));}
+  // 予定の段階（着順がまだ無い）：「着順なし」で記録し、着順が決まったら「着順を足す・直す」で更新する
+  {const r=P('【出走者】サンプルA\n●クラシック期\n11月後半　ジャパンカップ\n12月前半\n12月後半　有マ記念');
+   check('テンプレート：着順の無い予定の行は「着順なし」で記録する',r.errors.length===0&&JSON.stringify(brief(r))===JSON.stringify(['pre:クラシック11月後半/ジャパンカップ:着順なしサンプルA','pre:クラシック12月後半/有マ記念:着順なしサンプルA']),short([r.errors,brief(r)]));
+   check('テンプレート：着順が決まったら更新できることを、確認の画面で知らせる',r.warns.some(w=>w.includes('着順を足す・直す')),short(r.warns));}
+  // 「時期　レース名」のすぐ下に「名前　1着」が続くときは、今までのメモと同じく、レースの見出しとして読む
+  {const r=P('12月後半　有マ記念\nハクタイジコガネ　1着\nネネキリキツネビ　2着');
+   check('テンプレート：「時期　レース名」の下に着順の行が続くときは、レースの見出しとして読む',r.errors.length===0&&JSON.stringify(brief(r))===JSON.stringify(['main:12月後半/有マ記念:1ハクタイジコガネ,2ネネキリキツネビ']),short([r.errors,brief(r)]));}
+  {const r=P('【出走者】サンプルA\n11月後半　ジャパンカップ（GⅠ）\n12月後半　有マ記念（GⅠ）　2着（ハナ差）');
+   check('テンプレート：レース名の（GⅠ）はレース名のまま、着順のあとのカッコは備考',JSON.stringify(r.recs.map(x=>[x.race,x.results[0].rank,x.results[0].note]))===JSON.stringify([['ジャパンカップ（GⅠ）','着順なし',''],['有マ記念（GⅠ）','2','ハナ差']]),short(r.recs));}
+  // 今までの形はそのまま（開催時期の行の下にレース名と「名前　1着」）
+  {const r=P('12月後半\nホープフルステークス\nハクタイジコガネ　1着',{kind:'main'});
+   check('テンプレート：今までの「開催時期／レース名／名前　着順」の形は変わらない',JSON.stringify(brief(r))===JSON.stringify(['main:12月後半/ホープフルステークス:1ハクタイジコガネ']),short(brief(r)));}
+  // 確認の画面で名前を入れて取り込む
+  const parts=new Map();const part=sel=>{if(!parts.has(sel))parts.set(sel,{...app.ctx.document.createElement('x'),dataset:{}});return parts.get(sel)};
+  app.ctx.document.querySelector=sel=>part(sel);
+  el('bulkText').value=tpl;el('bulkPeriod').value='';el('bulkKind').value='main';el('bulkType').value='対象レース';el('bulkDup').value='merge';
+  el('bulkPreview').onclick();
+  check('テンプレート：確認の画面に出走者の名前の入力欄が1つ出る',el('bulkImport').disabled===false&&el('bulkResult').innerHTML.includes('data-bulkrunner="0"')&&!el('bulkResult').innerHTML.includes('data-bulkrunner="1"'),short(el('bulkResult').innerHTML));
+  el('bulkImport').onclick();
+  check('テンプレート：名前が空のままだと取り込まない',app.run('db.records.length')===0,short(app.run('db.records')));
+  part('[data-bulkrunner="0"]').value='ソロステージ';
+  el('bulkImport').onclick();
+  const recs=app.run('db.records');
+  check('テンプレート：入れた名前で、プレ・オープニングの記録として取り込む',recs.length===3&&recs.every(x=>x.kind==='pre'&&x.results.length===1&&x.results[0].name==='ソロステージ')&&recs[0].period==='クラシック11月後半',short(recs));
+  check('テンプレート：保存データの区分は対象レースなどのまま（「プレ・オープニング」を保存しない）',recs.every(x=>x.type==='対象レース'),short(recs.map(x=>x.type)));
+  // 2人目を「着順を足す・直す」で取り込むと、同じレースに着順が足される
+  el('bulkText').value='【出走者】サンプルB\n●クラシック期\n11月後半　ジャパンカップ　2着';el('bulkPreview').onclick();el('bulkImport').onclick();
+  const jc=app.run('db.records').find(x=>x.race==='ジャパンカップ');
+  check('テンプレート：2人目は同じレースの記録に足される',app.run('db.records.length')===3&&jc.results.map(x=>x.rank+x.name).join(',')==='1ソロステージ,2サンプルB',short(jc));
+  el('bulkText').value='【出走者】サンプルC\n●シニア期\n1月後半　ペガサスワールドカップターフ';el('bulkPreview').onclick();el('bulkImport').onclick();
+  el('bulkText').value='【出走者】サンプルC\n●シニア期\n1月後半　ペガサスワールドカップターフ　3着';el('bulkPreview').onclick();el('bulkImport').onclick();
+  const pw=app.run('db.records').find(x=>x.race==='ペガサスワールドカップターフ');
+  check('テンプレート：予定（着順なし）を取り込んだあと、着順を書いて取り込むと着順が入る',pw.results.map(x=>x.rank+x.name).join(',')==='1ソロステージ,3サンプルC',short(pw));
+}
+
 // ---- 4. 戦績出力のテキストを貼り戻すと、同じ記録に戻る ----
 {
   const app=loadApp();
