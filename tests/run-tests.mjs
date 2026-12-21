@@ -489,6 +489,33 @@ const short=x=>JSON.stringify(x).slice(0,300);
   check('貼った文にすでにある時期が無ければ、今までどおり後ろに足す',run('【出走者】A\n4月前半　桜花賞出走　1着\n5月後半　オークス出走　2着',base)==='12月後半,1月前半,4月前半,5月後半',app.run('db.periods').join(','));
 }
 
+// ---- 3o. 読み飛ばした行を取り込むとき、レース名と着順を直せる（12/21 追加） ----
+{
+  const app=loadApp();
+  const el=id=>app.ctx.document.getElementById(id);
+  const parts={};const part=sel=>parts[sel]||(parts[sel]={value:'',checked:false});
+  app.ctx.document.querySelector=sel=>part(sel);
+  const text='【出走者】サンプルA\nジュニア6月後半　メイクデビューを勝ち上がれて何よりじゃ\nジュニア8月前半　フクロウカフェに行きたいのう\nジュニア12月後半　ホープフルS';
+  const r=app.ctx.parseBulkResults(text,{period:'',kind:'pre',type:'対象レース',ptsNote:false,records:[]});
+  check('読み飛ばした行：「メイクデビューを〜」は、レース名「メイクデビュー」・1着を候補にする',r.skipped[0].guessRace==='メイクデビュー'&&r.skipped[0].guessRank==='1',short(r.skipped[0]));
+  check('読み飛ばした行：ほかの行は、書かれた文をそのままレース名の候補にし、着順は空',r.skipped[2].guessRace==='ホープフルS'&&r.skipped[2].guessRank==='',short(r.skipped[2]));
+  el('bulkText').value=text;el('bulkPeriod').value='';el('bulkKind').value='pre';el('bulkType').value='対象レース';el('bulkDup').value='skip';el('bulkPtsNote').checked=false;
+  el('bulkPreview').onclick();
+  const h=el('bulkResult').innerHTML;
+  check('確認の画面：読み飛ばした行に、レース名と着順の欄が候補入りで出る',h.includes('data-bulkskipname="0" value="メイクデビュー"')&&h.includes('data-bulkskiprank="0" value="1"'),short(h));
+  // 画面の欄の値（候補のまま／直した値）で取り込む
+  part('[data-bulkskip="0"]').checked=true;part('[data-bulkskipname="0"]').value='メイクデビュー';part('[data-bulkskiprank="0"]').value='1着';
+  part('[data-bulkskip="2"]').checked=true;part('[data-bulkskipname="2"]').value='ホープフルステークス（GⅠ）';part('[data-bulkskiprank="2"]').value='二着';
+  el('bulkImport').onclick();
+  const recs=app.run('db.records').map(x=>`${x.period}/${x.race}:${x.results.map(y=>y.rank+y.name).join()}`);
+  check('取り込み：直したレース名と着順で記録する',JSON.stringify(recs)===JSON.stringify(['ジュニア6月後半/メイクデビュー:1サンプルA','ジュニア12月後半/ホープフルステークス（GⅠ）:2サンプルA']),short(recs));
+  // チェックした行も、貼った文の並びで開催時期を差し込む
+  el('bulkText').value='【出走者】サンプルB\nシニア6月後半　メイクデビューを勝ち上がれて何よりじゃ\nシニア9月後半　芙蓉ステークス出走　1着';el('bulkPreview').onclick();
+  part('[data-bulkskip="0"]').checked=true;part('[data-bulkskipname="0"]').value='メイクデビュー';part('[data-bulkskiprank="0"]').value='1';el('bulkImport').onclick();
+  const ps=app.run('db.periods').filter(p=>p.startsWith('シニア')).join();
+  check('取り込み：チェックした行の開催時期も、貼った文の順に並ぶ',ps==='シニア6月後半,シニア9月後半',ps);
+}
+
 // ---- 4. 戦績出力のテキストを貼り戻すと、同じ記録に戻る ----
 {
   const app=loadApp();
