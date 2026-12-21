@@ -478,6 +478,17 @@ const short=x=>JSON.stringify(x).slice(0,300);
   check('取り込めないときは、下に取り込むボタンを出さない',!el('bulkResult').innerHTML.includes('data-bulkact="import"'),short(el('bulkResult').innerHTML.slice(0,300)));
 }
 
+// ---- 3n. 新しい開催時期は、貼った文の並びに合わせて差し込む（12/21 追加） ----
+{
+  const app=loadApp();
+  const el=id=>app.ctx.document.getElementById(id);
+  const run=(text,setup)=>{app.run(setup);el('bulkText').value=text;el('bulkPeriod').value='';el('bulkKind').value='pre';el('bulkType').value='対象レース';el('bulkDup').value='merge';el('bulkPtsNote').checked=false;el('bulkPreview').onclick();el('bulkImport').onclick();return app.run('db.periods').join(',')};
+  const base=`db.records=[{id:'h',period:'12月後半',race:'ホープフルS',type:'対象レース',kind:'pre',results:[{rank:'1',name:'B',note:''}]},{id:'s',period:'1月前半',race:'シンザン記念',type:'対象レース',kind:'pre',results:[{rank:'1',name:'C',note:''}]}];db.periods=['12月後半','1月前半'];`;
+  check('新しい時期は、貼った文で次に来るすでにある時期の前に入る',run('【出走者】A\n9月後半　芙蓉ステークス出走　1着\n11月後半　京都ジュニアステークス出走　1着\n12月後半　ホープフルS出走　2着',base)==='9月後半,11月後半,12月後半,1月前半',app.run('db.periods').join(','));
+  check('次にすでにある時期が無ければ、前のすでにある時期のすぐ後に入る',run('【出走者】A\n12月後半　ホープフルS出走　2着\n1月後半　若駒ステークス出走　1着',base.replace("db.periods=['12月後半','1月前半'];","db.periods=['12月後半','1月前半','3月前半'];")+"db.records.push({id:'z',period:'3月前半',race:'弥生賞',type:'対象レース',kind:'pre',results:[{rank:'1',name:'D',note:''}]});")==='12月後半,1月後半,1月前半,3月前半',app.run('db.periods').join(','));
+  check('貼った文にすでにある時期が無ければ、今までどおり後ろに足す',run('【出走者】A\n4月前半　桜花賞出走　1着\n5月後半　オークス出走　2着',base)==='12月後半,1月前半,4月前半,5月後半',app.run('db.periods').join(','));
+}
+
 // ---- 4. 戦績出力のテキストを貼り戻すと、同じ記録に戻る ----
 {
   const app=loadApp();

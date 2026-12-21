@@ -175,7 +175,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 12月後半　有マ記念出走     ← 着順がまだ無い予定は、「出走」が書いてあれば「着順なし」で記録します
 ●シニア期
 1月後半　ペガサスワールドカップターフ　1着</pre>
-<p class="muted" style="margin:0 0 2px">・<b>「種類の指定がないとき」で選んだほう（本編／プレ・オープニング）の記録として取り込みます。</b>本編の戦績も同じ形で更新されることがあるので、取り込む前に種類を確かめてください。確認の画面にも、どちらとして記録するかが出ます（そこのボタンで、その場で切り替えて確認し直せます）。確認の画面のいちばん下にも「この内容で取り込む」ボタンがあります。</p>
+<p class="muted" style="margin:0 0 2px">・<b>「種類の指定がないとき」で選んだほう（本編／プレ・オープニング）の記録として取り込みます。</b>本編の戦績も同じ形で更新されることがあるので、取り込む前に種類を確かめてください。確認の画面にも、どちらとして記録するかが出ます（そこのボタンで、その場で切り替えて確認し直せます）。確認の画面のいちばん下にも「この内容で取り込む」ボタンがあります。初めて出てきた開催時期は、貼った文の並びに合わせて、すでにある時期のあいだに入ります（並びを直したいときは「設定・保存」の↑↓で）。</p>
 <p class="muted" style="margin:0 0 2px">・<b>着順も「出走」も書かれていない行は、レースではない予定（お出かけ・トレーニングなど）として読み飛ばします。</b>読み飛ばした行は確認の画面にチェック欄つきで並ぶので、レースの行にチェックを入れると「着順なし」で取り込めます。</p>
 <p class="muted" style="margin:0 0 2px">・何人分かを続けて貼るときは、人ごとに「【出走者】名前」の行を書いてください。別の人と同じ時期・同じレース名は、1つのレースの記録にまとめます。<b>メイクデビュー・未勝利戦・新馬戦は、同じ時期でも人ごとに別のレース</b>として記録します。</p>
 <p class="muted" style="margin:0 0 2px">・<b>着順が決まったら：</b>着順を書いたテンプレートを貼り、「同じ記録（…）がすでにあるとき」を「着順を足す・直す」にして取り込むと、「着順なし」が着順に置き換わります。</p>
@@ -1338,6 +1338,21 @@ function bulkMergePlan(recs){
 const mergeLabel=m=>m.changed.length||m.added.length?[m.changed.length?`着順を直す：${m.changed.join('、')}`:'',m.added.length?`足す：${m.added.join('、')}`:''].filter(Boolean).join('／'):'変わりません';
 const BULK_NONAME_HTML='<span class="warn">（レース名を入れてください）</span>';
 // 確認の画面でレース名を入れると、下の一覧のその行にもすぐ名前が出る（取り込むときにこの名前で記録される）
+// 取り込みで初めて出てきた開催時期を、貼った文の並びに合わせて差し込む
+// （次に出てくる、すでにある時期のすぐ前へ。無ければ、前に出てきた時期のすぐ後へ。どちらも無ければいちばん後ろ）
+function bulkPlacePeriods(order){
+  const used=new Set(db.records.map(r=>r.period));
+  const seq=[...new Set(order)].filter(p=>used.has(p));
+  seq.forEach((p,i)=>{
+    if(db.periods.includes(p))return;
+    const next=seq.slice(i+1).find(q=>db.periods.includes(q));
+    if(next){db.periods.splice(db.periods.indexOf(next),0,p);return}
+    const prev=seq.slice(0,i).reverse().find(q=>db.periods.includes(q));
+    if(prev){db.periods.splice(db.periods.indexOf(prev)+1,0,p);return}
+    db.periods.push(p);
+  });
+  db.records.forEach(r=>{if(!db.periods.includes(r.period))db.periods.push(r.period)});
+}
 // 確認の画面の中のボタン：取り込む・やめる・種類を切り替えて確認し直す
 $('bulkResult').addEventListener('click',ev=>{
   const t=ev.target,b=t&&t.closest?t.closest('[data-bulkact]'):null;const a=b&&b.dataset?b.dataset.bulkact:'';
@@ -1464,9 +1479,9 @@ $('bulkImport').onclick=()=>{
     if(ex&&mode==='replace'){ex.type=r.type;ex.results=r.results.map(x=>({...x}));replaced++;done.push([r,'置き換えた']);return}
     done.push([r,'追加した']);
     db.records.push({id:uid(),period:r.period,race:r.race,type:r.type,kind:r.kind,results:r.results.map(x=>({...x}))});
-    if(!db.periods.includes(r.period))db.periods.push(r.period);
     added++;
   });
+  bulkPlacePeriods(recs.map(r=>r.period));
   if(!save()){db=normalize(JSON.parse(bulkBackup));bulkBackup=null;renderAll();return}
   bulkAfter=JSON.stringify(db);
   bulkParsed=null;$('bulkImport').disabled=true;$('bulkCancel').hidden=true;$('bulkUndo').style.display='';
