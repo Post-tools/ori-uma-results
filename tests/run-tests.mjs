@@ -302,13 +302,13 @@ const short=x=>JSON.stringify(x).slice(0,300);
   {const r=P('【出走者】サンプルA\n●ジュニア級\n6月後半　メイクデビュー　1着');
    check('テンプレート：「ジュニア級」の見出しも読む',JSON.stringify(brief(r))===JSON.stringify(['pre:ジュニア6月後半/メイクデビュー:1サンプルA']),short(brief(r)));}
   // 予定の段階（着順がまだ無い）：「着順なし」で記録し、着順が決まったら「着順を足す・直す」で更新する
-  {const r=P('【出走者】サンプルA\n●クラシック期\n11月後半　ジャパンカップ\n12月前半\n12月後半　有マ記念');
+  {const r=P('【出走者】サンプルA\n●クラシック期\n11月後半　ジャパンカップ出走\n12月前半\n12月後半　有マ記念出走予定');
    check('テンプレート：着順の無い予定の行は「着順なし」で記録する',r.errors.length===0&&JSON.stringify(brief(r))===JSON.stringify(['pre:クラシック11月後半/ジャパンカップ:着順なしサンプルA','pre:クラシック12月後半/有マ記念:着順なしサンプルA']),short([r.errors,brief(r)]));
    check('テンプレート：着順が決まったら更新できることを、確認の画面で知らせる',r.warns.some(w=>w.includes('着順を足す・直す')),short(r.warns));}
   // 「時期　レース名」のすぐ下に「名前　1着」が続くときは、今までのメモと同じく、レースの見出しとして読む
   {const r=P('12月後半　有マ記念\nハクタイジコガネ　1着\nネネキリキツネビ　2着');
    check('テンプレート：「時期　レース名」の下に着順の行が続くときは、レースの見出しとして読む',r.errors.length===0&&JSON.stringify(brief(r))===JSON.stringify(['main:12月後半/有マ記念:1ハクタイジコガネ,2ネネキリキツネビ']),short([r.errors,brief(r)]));}
-  {const r=P('【出走者】サンプルA\n11月後半　ジャパンカップ（GⅠ）\n12月後半　有マ記念（GⅠ）　2着（ハナ差）');
+  {const r=P('【出走者】サンプルA\n11月後半　ジャパンカップ（GⅠ）出走\n12月後半　有マ記念（GⅠ）　2着（ハナ差）');
    check('テンプレート：レース名の（GⅠ）はレース名のまま、着順のあとのカッコは備考',JSON.stringify(r.recs.map(x=>[x.race,x.results[0].rank,x.results[0].note]))===JSON.stringify([['ジャパンカップ（GⅠ）','着順なし',''],['有マ記念（GⅠ）','2','ハナ差']]),short(r.recs));}
   // 今までの形はそのまま（開催時期の行の下にレース名と「名前　1着」）
   {const r=P('12月後半\nホープフルステークス\nハクタイジコガネ　1着',{kind:'main'});
@@ -330,10 +330,59 @@ const short=x=>JSON.stringify(x).slice(0,300);
   el('bulkText').value='【出走者】サンプルB\n●クラシック期\n11月後半　ジャパンカップ　2着';el('bulkPreview').onclick();el('bulkImport').onclick();
   const jc=app.run('db.records').find(x=>x.race==='ジャパンカップ');
   check('テンプレート：2人目は同じレースの記録に足される',app.run('db.records.length')===3&&jc.results.map(x=>x.rank+x.name).join(',')==='1ソロステージ,2サンプルB',short(jc));
-  el('bulkText').value='【出走者】サンプルC\n●シニア期\n1月後半　ペガサスワールドカップターフ';el('bulkPreview').onclick();el('bulkImport').onclick();
+  el('bulkText').value='【出走者】サンプルC\n●シニア期\n1月後半　ペガサスワールドカップターフ出走';el('bulkPreview').onclick();el('bulkImport').onclick();
   el('bulkText').value='【出走者】サンプルC\n●シニア期\n1月後半　ペガサスワールドカップターフ　3着';el('bulkPreview').onclick();el('bulkImport').onclick();
   const pw=app.run('db.records').find(x=>x.race==='ペガサスワールドカップターフ');
   check('テンプレート：予定（着順なし）を取り込んだあと、着順を書いて取り込むと着順が入る',pw.results.map(x=>x.rank+x.name).join(',')==='1ソロステージ,3サンプルC',short(pw));
+}
+
+// ---- 3i. プレ・オープニングのテンプレート：レースではない予定の行・漢数字の着順・「出走」・「〜の足取り」（12/21 追加） ----
+{
+  const app=loadApp();
+  const el=id=>app.ctx.document.getElementById(id);
+  const P=(text,def={})=>app.ctx.parseBulkResults(text,{period:'',kind:'main',type:'対象レース',ptsNote:false,records:app.run('db.records'),...def});
+  const brief=r=>r.recs.map(x=>`${x.period}/${x.race}:${x.results.map(y=>y.rank+y.name).join(',')}`);
+  const a='サンコウニシテネちゃんの足取り\n7月後半　　ねんね\n11月前半　アルテミスＳ　八着\n11月後半　休暇中に暴食。激太り\n12月前半　必死でトレーニング\n12月後半　ホープフルＳ　\n１月後半　休養を経て絶好調！';
+  const b='ジャックラパットの足取り\nジュニア期\n6月後半　メイクデビューを勝ち上がれて何よりじゃ\n7月前半　夏は暑いから無理はしたくないのう\n8月前半　フクロウカフェに行きたいのう\n9月後半　芙蓉ステークス出走　1着\n10月前半　走ったからお休みじゃ\n10月後半　重賞に出ようかの\n11月後半　京都ジュニアステークス出走　1着\n12月前半　じいわんに向け特訓じゃ\n12月後半　ホープフルS出走　2着\nクラシック期\n1月前半　冬休みじゃが誰か一緒に過ごす相手がいればいいのう\n1月後半　若駒ステークス出走　1着\n2月前半　皐月賞は中山開催ではないのかの？';
+  {const r=P(a);
+   check('足取り：エラーなしで読める',r.errors.length===0,short(r.errors));
+   check('足取り：着順か「出走」のある行だけをレースにする（漢数字の着順も読む）',JSON.stringify(brief(r))===JSON.stringify(['11月前半/アルテミスＳ:8']),short(brief(r)));
+   check('足取り：読み飛ばした行は一覧で返す（「ホープフルＳ」のような着順も「出走」も無い行も）',JSON.stringify(r.skipped.map(x=>x.period+'/'+x.race))===JSON.stringify(['7月後半/ねんね','11月後半/休暇中に暴食。激太り','12月前半/必死でトレーニング','12月後半/ホープフルＳ','1月後半/休養を経て絶好調！']),short(r.skipped));
+   check('足取り：読み飛ばしたことを確認の画面で知らせる',r.warns.some(w=>w.includes('読み飛ばしました')&&w.includes('5行')),short(r.warns));
+   check('足取り：「〜ちゃんの足取り」から出走者の名前の候補を読む',JSON.stringify(r.runnerGroups)===JSON.stringify([{line:1,hint:'サンコウニシテネ'}]),short(r.runnerGroups));}
+  {const r=P(b);
+   check('足取り：「出走」を外したレース名・期の見出し（「ジュニア期」）で4レース',r.errors.length===0&&JSON.stringify(brief(r))===JSON.stringify(['ジュニア9月後半/芙蓉ステークス:1','ジュニア11月後半/京都ジュニアステークス:1','ジュニア12月後半/ホープフルS:2','クラシック1月後半/若駒ステークス:1']),short([r.errors,brief(r)]));
+   check('足取り：レースの言葉を含む文（「メイクデビューを〜」「皐月賞は〜」）はレースにしない',r.skipped.some(x=>x.race==='メイクデビューを勝ち上がれて何よりじゃ')&&r.skipped.some(x=>x.race==='皐月賞は中山開催ではないのかの？'),short(r.skipped));}
+  {const r=P('【出走者】サンプルA\n12月前半　ひいらぎ賞出走予定\n12月後半　有マ記念（GⅠ）に出走\n1月前半　ペガサスワールドカップターフ');
+   check('足取り：「出走」「出走予定」「に出走」はレース名から外し、着順なしで記録する。無い行は読み飛ばす',JSON.stringify(brief(r))===JSON.stringify(['12月前半/ひいらぎ賞:着順なしサンプルA','12月後半/有マ記念（GⅠ）:着順なしサンプルA'])&&r.skipped.length===1&&r.skipped[0].race==='ペガサスワールドカップターフ',short([brief(r),r.skipped]));}
+  // 2人分をまとめて貼る：人ごとに名前の欄が出て、「〜の足取り」の名前が最初から入る
+  const parts=new Map();const part=sel=>{if(!parts.has(sel))parts.set(sel,{...app.ctx.document.createElement('x'),dataset:{}});return parts.get(sel)};
+  app.ctx.document.querySelector=sel=>part(sel);
+  el('bulkText').value=a+'\n\n'+b;el('bulkPeriod').value='';el('bulkKind').value='main';el('bulkType').value='対象レース';el('bulkDup').value='merge';
+  el('bulkPreview').onclick();
+  const h=el('bulkResult').innerHTML;
+  check('足取り：人ごとに名前の欄が出て、名前の候補が入っている',h.includes('data-bulkrunner="0"')&&h.includes('data-bulkrunner="1"')&&h.includes('value="サンコウニシテネ"')&&h.includes('value="ジャックラパット"'),short(h));
+  part('[data-bulkrunner="0"]').value='サンコウニシテネ';part('[data-bulkrunner="1"]').value='';
+  el('bulkImport').onclick();
+  check('足取り：名前が1人でも空なら取り込まない',app.run('db.records.length')===0,short(app.run('db.records')));
+  part('[data-bulkrunner="1"]').value='ジャックラパット';
+  // 読み飛ばした「ホープフルＳ」にチェックを入れて取り込む
+  const hk=P(a+'\n\n'+b).skipped.findIndex(x=>x.race==='ホープフルＳ');
+  check('足取り：確認の画面に、読み飛ばした行のチェック欄が出る（最初はチェックなし）',hk>=0&&h.includes(`data-bulkskip="${hk}"`)&&!/data-bulkskip="[0-9]+"[^>]*checked/.test(h),short(h));
+  part(`[data-bulkskip="${hk}"]`).checked=true;
+  el('bulkImport').onclick();
+  const recs=app.run('db.records');const hope=recs.filter(x=>/ホープフル/.test(x.race));
+  check('足取り：それぞれの名前で取り込む（チェックした「ホープフルＳ」は着順なしで入る）',recs.length===6&&recs.find(x=>x.race==='ホープフルＳ').results[0].rank==='着順なし'&&recs.find(x=>x.race==='ホープフルＳ').results[0].name==='サンコウニシテネ'&&recs.find(x=>x.race==='アルテミスＳ').results[0].name==='サンコウニシテネ'&&recs.find(x=>x.race==='若駒ステークス').results[0].name==='ジャックラパット',short(recs));
+  check('足取り：保存データに、名前を決めるための印を残さない',recs.every(x=>x.results.every(y=>Object.keys(y).join()==='rank,name,note')),short(recs.map(x=>x.results)));
+  check('足取り：開催時期の違うホープフルは別の記録',hope.length===2,short(hope));
+  // 読み飛ばした行しか無いときも、チェックを入れれば取り込める
+  el('bulkText').value='【出走者】サンプルD\n12月後半　有マ記念';el('bulkPreview').onclick();
+  check('読み飛ばしだけ：確認の画面で取り込むボタンが押せ、チェック欄が出る',el('bulkImport').disabled===false&&el('bulkResult').innerHTML.includes('data-bulkskip="0"'),short(el('bulkResult').innerHTML));
+  el('bulkImport').onclick();
+  check('読み飛ばしだけ：チェックしないで取り込むと、何も記録しない',app.run('db.records.length')===6,short(app.run('db.records.length')));
+  part('[data-bulkskip="0"]').checked=true;el('bulkImport').onclick();
+  const arima=app.run('db.records').find(x=>x.race==='有マ記念');
+  check('読み飛ばしだけ：チェックすると着順なしで記録する',app.run('db.records.length')===7&&arima&&arima.kind==='pre'&&arima.results[0].rank==='着順なし'&&arima.results[0].name==='サンプルD',short(arima));
 }
 
 // ---- 4. 戦績出力のテキストを貼り戻すと、同じ記録に戻る ----
