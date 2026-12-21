@@ -385,6 +385,28 @@ const short=x=>JSON.stringify(x).slice(0,300);
   check('読み飛ばしだけ：チェックすると着順なしで記録する',app.run('db.records.length')===7&&arima&&arima.kind==='pre'&&arima.results[0].rank==='着順なし'&&arima.results[0].name==='サンプルD',short(arima));
 }
 
+// ---- 3j. プレ・オープニングのテンプレート：着順のいろいろな書き方（12/21 追加） ----
+{
+  const app=loadApp();
+  const one=l=>{const r=app.ctx.parseBulkResults('【出走者】A\n'+l,{period:'',kind:'pre',type:'対象レース',ptsNote:false,records:[]});return r.recs.map(x=>x.race+'/'+x.results.map(y=>y.rank+(y.note?'('+y.note+')':'')).join()).join('|')||'skip'};
+  const cases=[
+    ['11月後半　ジャパンカップ：3着','ジャパンカップ/3'],
+    ['11月後半　ジャパンカップ: 3着','ジャパンカップ/3'],
+    ['11月後半　ジャパンカップ（3着）','ジャパンカップ/3'],
+    ['11月後半　ジャパンカップ出走→3着','ジャパンカップ/3'],
+    ['11月後半　ジャパンカップ出走！','ジャパンカップ/着順なし'],
+    ['11月後半　ジャパンカップ　優勝','ジャパンカップ/1'],
+    ['11月後半　ジャパンカップ　1着　逃げ切り','ジャパンカップ/1(逃げ切り)'],
+    // 今まで読めていた形は変わらない
+    ['11月後半　ジャパンカップ　3着（ハナ差）','ジャパンカップ/3(ハナ差)'],
+    ['11月後半　ジャパンカップ（GⅠ）出走','ジャパンカップ（GⅠ）/着順なし'],
+    ['11月後半　ジャパンカップ　十二着','ジャパンカップ/12'],
+    ['11月後半　ジャパンカップ　競走中止','ジャパンカップ/競走中止'],
+    ['11月後半　フクロウカフェに行きたい！','skip'],
+  ];
+  cases.forEach(([l,want])=>{const got=one(l);check(`着順の書き方：「${l.replace(/^11月後半　/,'')}」`,got===want,short({got,want}))});
+}
+
 // ---- 4. 戦績出力のテキストを貼り戻すと、同じ記録に戻る ----
 {
   const app=loadApp();
