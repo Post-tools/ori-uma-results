@@ -175,8 +175,8 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 12月後半　有マ記念出走     ← 着順がまだ無い予定は、「出走」が書いてあれば「着順なし」で記録します
 ●シニア期
 1月後半　ペガサスワールドカップターフ　1着</pre>
-<p class="muted" style="margin:0 0 2px">・<b>「種類の指定がないとき」で選んだほう（本編／プレ・オープニング）の記録として取り込みます。</b>本編の戦績も同じ形で更新されることがあるので、取り込む前に種類を確かめてください。確認の画面にも、どちらとして記録するかが出ます（そこのボタンで、その場で切り替えて確認し直せます）。確認の画面のいちばん下にも「この内容で取り込む」ボタンがあります。</p>
-<p class="muted" style="margin:0 0 2px">・<b>着順も「出走」も書かれていない行は、レースではない予定（お出かけ・トレーニングなど）として読み飛ばします。</b>読み飛ばした行は確認の画面にチェック欄つきで並ぶので、レースの行にチェックを入れると「着順なし」で取り込めます。</p>
+<p class="muted" style="margin:0 0 2px">・<b>「種類の指定がないとき」で選んだほう（本編／プレ・オープニング）の記録として取り込みます。</b>本編の戦績も同じ形で更新されることがあるので、取り込む前に種類を確かめてください。確認の画面にも、どちらとして記録するかが出ます（そこのボタンで、その場で切り替えて確認し直せます）。確認の画面のいちばん下にも「この内容で取り込む」ボタンがあります。初めて出てきた開催時期は、貼った文の並びに合わせて、すでにある時期のあいだに入ります（並びを直したいときは「設定・保存」の↑↓で）。</p>
+<p class="muted" style="margin:0 0 2px">・<b>着順も「出走」も書かれていない行は、レースではない予定（お出かけ・トレーニングなど）として読み飛ばします。</b>読み飛ばした行は確認の画面にチェック欄つきで並ぶので、レースの行にチェックを入れると取り込めます。その下の欄で、レース名と着順を直せます（「メイクデビューを勝ち上がれて〜」なら、最初から「メイクデビュー」「1」が入っています。着順が空なら「着順なし」）。</p>
 <p class="muted" style="margin:0 0 2px">・何人分かを続けて貼るときは、人ごとに「【出走者】名前」の行を書いてください。別の人と同じ時期・同じレース名は、1つのレースの記録にまとめます。<b>メイクデビュー・未勝利戦・新馬戦は、同じ時期でも人ごとに別のレース</b>として記録します。</p>
 <p class="muted" style="margin:0 0 2px">・<b>着順が決まったら：</b>着順を書いたテンプレートを貼り、「同じ記録（…）がすでにあるとき」を「着順を足す・直す」にして取り込むと、「着順なし」が着順に置き換わります。</p>
 <p class="muted" style="margin:0">形1〜形4は、まぜて貼ることもできます。</p>
@@ -1103,6 +1103,10 @@ function bulkPeriodLine(line){
 // プレ・オープニングの戦績テンプレートの1行（「11月後半　ジャパンカップ　1着」「クラシック級11月後半　ジャパンカップ」）
 const TPL_LINE_RE=/^((?:ジュニア|クラシック|シニア)級?[\s　]*)?([0-9０-９]{1,2}月[\s　]*(?:前半|後半|上旬|中旬|下旬|第[0-9０-９]週))[\s　]+(.+)$/u;
 // 漢数字の着順（「八着」「十二着」）を数字にする
+// 読み飛ばした行をレースとして取り込むときの候補（「メイクデビューを勝ち上がれて〜」→ メイクデビュー・1着）。確認の画面の欄で直せる
+const skipGuess=text=>{const t=String(text??'').trim();const m=t.match(/^(メイクデビュー|未勝利戦?|新馬戦?)/u);return {race:m?m[1]:t,rank:/勝ち上が|勝ち抜/u.test(t)?'1':''}};
+// 確認の画面で入れた着順を読む（空なら着順なし。「1着」「１位」「二着」「優勝」も読む）
+const skipRankOf=v=>{let t=String(v??'').trim().replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));if(!t)return NO_RANK;if(t==='優勝')return '1';t=t.replace(/[\s　]*(?:着|位)$/u,'');t=kanjiNum(t);return /^\d+$/.test(t)?String(Number(t)):t};
 const kanjiNum=t=>{const d='〇一二三四五六七八九';if(!/^[一二三四五六七八九十]+$/u.test(t))return t;if(!t.includes('十'))return String(Number([...t].map(c=>d.indexOf(c)).join('')));const [a,b]=t.split('十');return String((a?d.indexOf(a):1)*10+(b?d.indexOf(b):0))};
 function parseBulkResults(text,def){
   text=normalizeDiceToolText(text);
@@ -1163,7 +1167,7 @@ function parseBulkResults(text,def){
       if(rank===NO_RANK&&!note&&rowLike(nextLine(i))&&!TPL_LINE_RE.test(nextLine(i))){period=p;cur={period,race,type,kind,results:[],line:no,plain:true,fresh:true};recs.push(cur);return}
       if(!runner&&group<0){runnerGroups.push({line:no,hint:''});group=runnerGroups.length-1}
       // 着順も「出走」も無い行（「ねんね」「フクロウカフェに行きたいのう」「ホープフルＳ」など）は、予定として読み飛ばす（確認の画面でチェックすれば取り込める）
-      if(rank===NO_RANK&&!entered){skipped.push({line:no,period:p,race,type,kind,runner,group:runner?-1:group});return}
+      if(rank===NO_RANK&&!entered){{const g=skipGuess(race);skipped.push({line:no,period:p,race,guessRace:g.race,guessRank:g.rank,type,kind,runner,group:runner?-1:group})}return}
       if(rank===NO_RANK)tplNoRank++;
       const res=runner?{rank,name:runner,note}:{rank,name:'',note,_g:group};
       // 同じ時期・同じレース名は1つのレースにまとめる（メイクデビュー・未勝利戦・新馬戦は、同じ人のものだけ）
@@ -1338,6 +1342,21 @@ function bulkMergePlan(recs){
 const mergeLabel=m=>m.changed.length||m.added.length?[m.changed.length?`着順を直す：${m.changed.join('、')}`:'',m.added.length?`足す：${m.added.join('、')}`:''].filter(Boolean).join('／'):'変わりません';
 const BULK_NONAME_HTML='<span class="warn">（レース名を入れてください）</span>';
 // 確認の画面でレース名を入れると、下の一覧のその行にもすぐ名前が出る（取り込むときにこの名前で記録される）
+// 取り込みで初めて出てきた開催時期を、貼った文の並びに合わせて差し込む
+// （次に出てくる、すでにある時期のすぐ前へ。無ければ、前に出てきた時期のすぐ後へ。どちらも無ければいちばん後ろ）
+function bulkPlacePeriods(order){
+  const used=new Set(db.records.map(r=>r.period));
+  const seq=[...new Set(order)].filter(p=>used.has(p));
+  seq.forEach((p,i)=>{
+    if(db.periods.includes(p))return;
+    const next=seq.slice(i+1).find(q=>db.periods.includes(q));
+    if(next){db.periods.splice(db.periods.indexOf(next),0,p);return}
+    const prev=seq.slice(0,i).reverse().find(q=>db.periods.includes(q));
+    if(prev){db.periods.splice(db.periods.indexOf(prev)+1,0,p);return}
+    db.periods.push(p);
+  });
+  db.records.forEach(r=>{if(!db.periods.includes(r.period))db.periods.push(r.period)});
+}
 // 確認の画面の中のボタン：取り込む・やめる・種類を切り替えて確認し直す
 $('bulkResult').addEventListener('click',ev=>{
   const t=ev.target,b=t&&t.closest?t.closest('[data-bulkact]'):null;const a=b&&b.dataset?b.dataset.bulkact:'';
@@ -1345,7 +1364,7 @@ $('bulkResult').addEventListener('click',ev=>{
   else if(a==='cancel')$('bulkCancel').onclick();
   else if(a==='kind'&&(b.dataset.kind==='pre'||b.dataset.kind==='main')){
     // 入れた名前・レース名・チェックは、確認し直しても残す
-    const keep=['bulkrunner','bulkname','bulkskip'].flatMap(k=>[...document.querySelectorAll(`[data-${k}]`)].map(e=>[k,e.dataset[k],e.type==='checkbox'?e.checked:e.value]));
+    const keep=['bulkrunner','bulkname','bulkskip','bulkskipname','bulkskiprank'].flatMap(k=>[...document.querySelectorAll(`[data-${k}]`)].map(e=>[k,e.dataset[k],e.type==='checkbox'?e.checked:e.value]));
     $('bulkKind').value=b.dataset.kind;$('bulkPreview').onclick();
     keep.forEach(([k,i,v])=>{const e=document.querySelector(`[data-${k}="${i}"]`);if(!e)return;if(e.type==='checkbox')e.checked=v;else e.value=v});const top=$('bulkResult');if(top&&top.scrollIntoView)top.scrollIntoView({block:'start'})}
 });
@@ -1401,7 +1420,7 @@ $('bulkPreview').onclick=()=>{
     const tplKinds=[...new Set([...r.recs.filter(x=>x.tpl),...skippedRows].map(x=>x.kind))];
     if(tplKinds.length)html+=`<p class="warn"><b>この内容は${tplKinds.map(k=>k==='pre'?'【プレ・オープニング】':'【本編】').join('と')}の戦績として記録します。</b>本編とプレ・オープニングは同じ書き方で更新されることがあります。違っていたら、下のボタンで切り替えると、その場で確認し直します。${tplKinds.length===1?`<br><button type="button" data-bulkact="kind" data-kind="${tplKinds[0]==='pre'?'main':'pre'}" style="margin-top:6px">${tplKinds[0]==='pre'?'【本編】':'【プレ・オープニング】'}に切り替えて確認し直す</button>`:''}</p>`;
     if(runnerGs.length)html+=`<p class="warn"><b>出走者の名前が書かれていないテンプレートがあります。下の欄の名前を確かめてから取り込んでください（「〜の足取り」の行から読んだ名前は、最初から入っています。テンプレートの上に「【出走者】名前」の行を書くと、入れなくてもよくなります）。</b></p>`+runnerGs.map(g=>{const rg=r.runnerGroups[g]||{line:0,hint:''};return `<div style="margin:6px 0"><label for="bulkRunner${g}">出走者の名前（${rg.line}行目からのテンプレート）</label><input id="bulkRunner${g}" data-bulkrunner="${g}" type="text" value="${esc(rg.hint)}" placeholder="例：サンプルA"></div>`}).join('');
-    if(skippedRows.length)html+=`<p class="warn"><b>読み飛ばした行（${skippedRows.length}行）：着順も「出走」も書かれていないため、レースではない予定として読み飛ばしました。レースの行があれば、チェックを入れると「${NO_RANK}」で取り込みます。</b></p><div style="max-height:220px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:4px 8px;margin:4px 0 8px">`+skippedRows.map((x,k)=>`<label style="display:block;margin:3px 0;font-weight:normal"><input type="checkbox" data-bulkskip="${k}" style="width:auto;margin-right:6px">${esc(x.period)}　${esc(x.race)}${x.runner?`（${esc(x.runner)}）`:''}</label>`).join('')+`</div>`;
+    if(skippedRows.length)html+=`<p class="warn"><b>読み飛ばした行（${skippedRows.length}行）：着順も「出走」も書かれていないため、レースではない予定として読み飛ばしました。レースの行があれば、チェックを入れると取り込みます。レース名と着順は、その下の欄で直せます（着順が空なら「${NO_RANK}」）。</b></p><div style="max-height:220px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:4px 8px;margin:4px 0 8px">`+skippedRows.map((x,k)=>`<div style="margin:4px 0;padding-bottom:4px;border-bottom:1px dashed var(--border)"><label style="display:block;font-weight:normal"><input type="checkbox" data-bulkskip="${k}" style="width:auto;margin-right:6px">${esc(x.period)}　${esc(x.race)}${x.runner?`（${esc(x.runner)}）`:''}</label><span class="muted" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-left:22px;font-size:.9em">レース名<input data-bulkskipname="${k}" value="${esc(x.guessRace??x.race)}" style="width:14em;padding:2px 6px" aria-label="取り込むときのレース名">着順<input data-bulkskiprank="${k}" value="${esc(x.guessRank??'')}" placeholder="${NO_RANK}" style="width:6em;padding:2px 6px" aria-label="取り込むときの着順"></span></div>`).join('')+`</div>`;
     if(unnamedN)html+=`<p class="warn"><b>レース名の無い結果が${unnamedN}件あります。下の欄にレース名を入れてから取り込んでください。</b></p><div>`+r.recs.map((x,i)=>x.needsName?`<div style="margin:6px 0"><label for="bulkName${i}">レース名（${esc(x.results.slice(0,3).map(y=>y.name).join('、'))}${x.results.length>3?' ほか':''}）</label><input id="bulkName${i}" data-bulkname="${i}" type="text" placeholder="例：皐月賞"></div>`:'').join('')+`</div>`;
     html+=`<div style="max-height:260px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:4px 8px;margin-top:6px">`+r.recs.slice(0,200).map((x,i)=>`<div class="member-row"><span class="pill">${KIND_LABEL[x.kind]}</span><span>${esc(x.period)}</span><b${x.needsName?` data-bulkrow="${i}"`:''}>${x.needsName?BULK_NONAME_HTML:esc(x.race)}</b><span class="muted">［${esc(typeOf(x))}］${x.results.length}名${exist.has(bulkKey(x))?`　<span class="warn">（すでにあります${mode==='merge'&&plan[i]?`：${esc(mergeLabel(plan[i]))}`:''}）</span>`:''}${other[i]?`　<span class="status err">（${other[i].map(k=>KIND_LABEL[k]).join('・')}にすでにあります）</span>`:''}</span></div>`).join('')+(r.recs.length>200?`<p class="muted">ほか${r.recs.length-200}件</p>`:'')+`</div>`;
   }else if(!r.errors.length)html+='<p class="muted">取り込めるレースが見つかりませんでした。</p>';
@@ -1419,9 +1438,11 @@ function bulkWithSkipped(parsed){
   const recs=parsed.recs.map(x=>({...x,results:x.results.map(y=>({...y}))}));
   (parsed.skipped||[]).forEach((x,k)=>{
     const el=document.querySelector(`[data-bulkskip="${k}"]`);if(!el||!el.checked)return;
-    const res=x.runner?{rank:NO_RANK,name:x.runner,note:''}:{rank:NO_RANK,name:'',note:'',_g:x.group};
-    const same=recs.find(r=>r.tpl&&r.kind===(x.kind||'main')&&r.period===x.period&&r.race===x.race&&(!soloRace(x.race)||r.results.some(y=>x.runner?y.name===x.runner:(y.name===''&&y._g===x.group))));
-    if(!same){recs.push({period:x.period,race:x.race,type:x.type,kind:x.kind||'main',results:[res],line:x.line,tpl:true,...(x.runner?{}:{needsRunner:true})});return}
+    const nameEl=document.querySelector(`[data-bulkskipname="${k}"]`),rankEl=document.querySelector(`[data-bulkskiprank="${k}"]`);
+    const race=(nameEl&&nameEl.value.trim())||x.guessRace||x.race,rank=skipRankOf(rankEl?rankEl.value:x.guessRank);
+    const res=x.runner?{rank,name:x.runner,note:''}:{rank,name:'',note:'',_g:x.group};
+    const same=recs.find(r=>r.tpl&&r.kind===(x.kind||'main')&&r.period===x.period&&r.race===race&&(!soloRace(race)||r.results.some(y=>x.runner?y.name===x.runner:(y.name===''&&y._g===x.group))));
+    if(!same){recs.push({period:x.period,race,type:x.type,kind:x.kind||'main',results:[res],line:x.line,tpl:true,...(x.runner?{}:{needsRunner:true})});return}
     if(!same.results.some(y=>x.runner?y.name===x.runner:(y.name===''&&y._g===x.group)))same.results.push(res);
     if(!x.runner)same.needsRunner=true;
   });
@@ -1464,9 +1485,9 @@ $('bulkImport').onclick=()=>{
     if(ex&&mode==='replace'){ex.type=r.type;ex.results=r.results.map(x=>({...x}));replaced++;done.push([r,'置き換えた']);return}
     done.push([r,'追加した']);
     db.records.push({id:uid(),period:r.period,race:r.race,type:r.type,kind:r.kind,results:r.results.map(x=>({...x}))});
-    if(!db.periods.includes(r.period))db.periods.push(r.period);
     added++;
   });
+  bulkPlacePeriods([...recs].sort((a,b)=>(a.line||0)-(b.line||0)).map(r=>r.period));
   if(!save()){db=normalize(JSON.parse(bulkBackup));bulkBackup=null;renderAll();return}
   bulkAfter=JSON.stringify(db);
   bulkParsed=null;$('bulkImport').disabled=true;$('bulkCancel').hidden=true;$('bulkUndo').style.display='';
