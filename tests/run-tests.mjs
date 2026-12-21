@@ -454,6 +454,30 @@ const short=x=>JSON.stringify(x).slice(0,300);
   check('取り込み：別の人のメイクデビューは別のレースとして足し、同じ人のものは着順を直す',recs.length===2&&recs.find(x=>x.id==='x').results.map(y=>y.rank+y.name).join()==='2A'&&recs.some(x=>x.id!=='x'&&x.results.map(y=>y.rank+y.name).join()==='1B'),short(recs));
 }
 
+// ---- 3m. 確認の画面の下でも、取り込む・やめる・種類の切り替えができる（12/21 追加） ----
+{
+  const app=loadApp();
+  const el=id=>app.ctx.document.getElementById(id);
+  const act=(a,extra={})=>el('bulkResult')._on.click({target:{dataset:{bulkact:a,...extra},closest(){return this}}});
+  const text='【出走者】サンプルA\n9月後半　芙蓉ステークス出走　1着\n10月前半　走ったからお休みじゃ';
+  el('bulkText').value=text;el('bulkPeriod').value='';el('bulkKind').value='main';el('bulkType').value='対象レース';el('bulkDup').value='skip';el('bulkPtsNote').checked=false;
+  el('bulkPreview').onclick();
+  let h=el('bulkResult').innerHTML;
+  check('確認の画面の下に「この内容で取り込む」「取り込みをやめる」が出る',h.includes('data-bulkact="import"')&&h.includes('data-bulkact="cancel"'),short(h.slice(-400)));
+  check('種類の知らせに、もう一方へ切り替えて確認し直すボタンが出る',h.includes('data-bulkact="kind"')&&h.includes('data-kind="pre"'),short(h.slice(0,600)));
+  act('kind',{kind:'pre'});
+  h=el('bulkResult').innerHTML;
+  check('切り替えボタン：種類がプレ・オープニングになり、確認し直す',el('bulkKind').value==='pre'&&h.includes('【プレ・オープニング】の戦績として記録します')&&h.includes('data-kind="main"'),short(h.slice(0,300)));
+  act('cancel');
+  check('下の「やめる」：確認の画面を閉じる',el('bulkResult').innerHTML===''&&el('bulkImport').disabled===true,short(el('bulkResult').innerHTML));
+  el('bulkText').value=text;el('bulkPreview').onclick();act('import');
+  const recs=app.run('db.records');
+  check('下の「この内容で取り込む」：取り込める',recs.length===1&&recs[0].kind==='pre'&&recs[0].race==='芙蓉ステークス',short(recs));
+  // エラーがあるときは、下に取り込むボタンを出さない
+  el('bulkText').value='1着: 名前だけ';el('bulkPeriod').value='';el('bulkPreview').onclick();
+  check('取り込めないときは、下に取り込むボタンを出さない',!el('bulkResult').innerHTML.includes('data-bulkact="import"'),short(el('bulkResult').innerHTML.slice(0,300)));
+}
+
 // ---- 4. 戦績出力のテキストを貼り戻すと、同じ記録に戻る ----
 {
   const app=loadApp();
