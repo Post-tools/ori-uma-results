@@ -177,7 +177,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 1月後半　ペガサスワールドカップターフ　1着</pre>
 <p class="muted" style="margin:0 0 2px">・<b>「種類の指定がないとき」で選んだほう（本編／プレ・オープニング）の記録として取り込みます。</b>本編の戦績も同じ形で更新されることがあるので、取り込む前に種類を確かめてください。確認の画面にも、どちらとして記録するかが出ます。</p>
 <p class="muted" style="margin:0 0 2px">・<b>着順も「出走」も書かれていない行は、レースではない予定（お出かけ・トレーニングなど）として読み飛ばします。</b>読み飛ばした行は確認の画面にチェック欄つきで並ぶので、レースの行にチェックを入れると「着順なし」で取り込めます。</p>
-<p class="muted" style="margin:0 0 2px">・何人分かを続けて貼るときは、人ごとに「【出走者】名前」の行を書いてください。別の人と同じレースは、1つのレースの記録にまとめます。</p>
+<p class="muted" style="margin:0 0 2px">・何人分かを続けて貼るときは、人ごとに「【出走者】名前」の行を書いてください。別の人と同じ時期・同じレース名は、1つのレースの記録にまとめます。<b>メイクデビュー・未勝利戦・新馬戦は、同じ時期でも人ごとに別のレース</b>として記録します。</p>
 <p class="muted" style="margin:0 0 2px">・<b>着順が決まったら：</b>着順を書いたテンプレートを貼り、「同じ記録（…）がすでにあるとき」を「着順を足す・直す」にして取り込むと、「着順なし」が着順に置き換わります。</p>
 <p class="muted" style="margin:0">形1〜形4は、まぜて貼ることもできます。</p>
 </details>
@@ -1166,7 +1166,9 @@ function parseBulkResults(text,def){
       if(rank===NO_RANK&&!entered){skipped.push({line:no,period:p,race,type,kind,runner,group:runner?-1:group});return}
       if(rank===NO_RANK)tplNoRank++;
       const res=runner?{rank,name:runner,note}:{rank,name:'',note,_g:group};
-      const same=recs.find(x=>x.tpl&&x.period===p&&x.race===race);
+      // 同じ時期・同じレース名は1つのレースにまとめる（メイクデビュー・未勝利戦・新馬戦は、同じ人のものだけ）
+      const sameRunner=x=>x.results.some(y=>runner?y.name===runner:(y.name===''&&y._g===group));
+      const same=recs.find(x=>x.tpl&&x.kind===kind&&x.period===p&&x.race===race&&(!soloRace(race)||sameRunner(x)));
       if(same){const e=same.results.find(x=>runner?x.name===runner:(x.name===''&&x._g===group));if(e){if(rank!==NO_RANK)e.rank=rank;if(note)e.note=note}else same.results.push(res);if(!runner)same.needsRunner=true;return}
       recs.push({period:p,race,type,kind,results:[res],line:no,tpl:true,...(runner?{}:{needsRunner:true})});
       return;
@@ -1320,7 +1322,10 @@ function parseBulkResults(text,def){
   empty.forEach(r=>warns.push(`${r.line}行目：「${r.period}／${r.race}」に着順の行がありません（取り込みません）。`));
   return {recs:recs.filter(r=>r.results.length),errors,warns,runnerGroups,skipped};
 }
-const bulkKey=r=>`${r.kind}|${r.period}|${r.race}`;
+// メイクデビュー・未勝利戦・新馬戦は、同じ時期・同じ名前でも人ごとに別のレース（出走者が1人の記録は、その人の名前も目印に入れる）
+const SOLO_RACE_RE=/^[\s　]*(?:メイクデビュー|未勝利|新馬)/u;
+const soloRace=race=>SOLO_RACE_RE.test(String(race??''));
+const bulkKey=r=>{const base=`${r.kind}|${r.period}|${r.race}`;const one=Array.isArray(r.results)&&r.results.length===1&&r.results[0].name;return soloRace(r.race)&&one?`${base}|${r.results[0].name}`:base};
 // 「着順を足す・直す」で、すでにある記録のどこが変わるか（取り込む順に、テキストの中で重なる記録も合わせて見る）
 function bulkMergePlan(recs){
   const sim=new Map();db.records.forEach(x=>{if(!sim.has(bulkKey(x)))sim.set(bulkKey(x),x.results.map(y=>({...y})))});
@@ -1402,7 +1407,7 @@ function bulkWithSkipped(parsed){
   (parsed.skipped||[]).forEach((x,k)=>{
     const el=document.querySelector(`[data-bulkskip="${k}"]`);if(!el||!el.checked)return;
     const res=x.runner?{rank:NO_RANK,name:x.runner,note:''}:{rank:NO_RANK,name:'',note:'',_g:x.group};
-    const same=recs.find(r=>r.tpl&&r.kind===(x.kind||'main')&&r.period===x.period&&r.race===x.race);
+    const same=recs.find(r=>r.tpl&&r.kind===(x.kind||'main')&&r.period===x.period&&r.race===x.race&&(!soloRace(x.race)||r.results.some(y=>x.runner?y.name===x.runner:(y.name===''&&y._g===x.group))));
     if(!same){recs.push({period:x.period,race:x.race,type:x.type,kind:x.kind||'main',results:[res],line:x.line,tpl:true,...(x.runner?{}:{needsRunner:true})});return}
     if(!same.results.some(y=>x.runner?y.name===x.runner:(y.name===''&&y._g===x.group)))same.results.push(res);
     if(!x.runner)same.needsRunner=true;

@@ -433,6 +433,27 @@ const short=x=>JSON.stringify(x).slice(0,300);
   check('確認の画面：プレ・オープニングとして記録することを出す',el('bulkResult').innerHTML.includes('【プレ・オープニング】の戦績として記録します'),short(el('bulkResult').innerHTML));
 }
 
+// ---- 3l. 同じレース名はまとめ、メイクデビュー・未勝利戦・新馬戦は人ごとに分ける（12/21 追加） ----
+{
+  const app=loadApp();
+  const el=id=>app.ctx.document.getElementById(id);
+  const P=text=>app.ctx.parseBulkResults(text,{period:'',kind:'pre',type:'対象レース',ptsNote:false,records:[]});
+  const brief=r=>r.recs.map(x=>`${x.period}/${x.race}:${x.results.map(y=>y.rank+y.name).join(',')}`);
+  {const r=P('【出走者】A\nジュニア12月後半　ホープフルS　1着\n\n【出走者】B\nジュニア12月後半　ホープフルS　3着');
+   check('同じ時期・同じレース名は、1つのレースの出走者としてまとめる',JSON.stringify(brief(r))===JSON.stringify(['ジュニア12月後半/ホープフルS:1A,3B']),short(brief(r)));}
+  {const r=P('【出走者】A\nジュニア6月後半　メイクデビュー　1着\n7月前半　未勝利戦出走\n\n【出走者】B\nジュニア6月後半　メイクデビュー　1着\n\n【出走者】C\nジュニア6月後半　新馬戦　2着\n\n【出走者】D\nジュニア6月後半　新馬戦　1着');
+   check('メイクデビュー・新馬戦は、同じ時期でも人ごとに別のレースにする',JSON.stringify(brief(r))===JSON.stringify(['ジュニア6月後半/メイクデビュー:1A','7月前半/未勝利戦:着順なしA','ジュニア6月後半/メイクデビュー:1B','ジュニア6月後半/新馬戦:2C','ジュニア6月後半/新馬戦:1D']),short(brief(r)));}
+  {const r=P('【出走者】A\nジュニア7月前半　未勝利戦出走\nジュニア7月前半　未勝利戦　1着');
+   check('同じ人の未勝利戦は、着順を書き足した行で1つにまとまる',JSON.stringify(brief(r))===JSON.stringify(['ジュニア7月前半/未勝利戦:1A']),short(brief(r)));}
+  // すでにAのメイクデビューがあるところへ、Bのメイクデビューを「着順を足す・直す」で取り込む
+  app.run(`db.records=[{id:'x',period:'ジュニア6月後半',race:'メイクデビュー',type:'対象レース',kind:'pre',results:[{rank:'1',name:'A',note:''}]}];db.periods=['ジュニア6月後半'];`);
+  el('bulkText').value='【出走者】B\nジュニア6月後半　メイクデビュー　1着\n\n【出走者】A\nジュニア6月後半　メイクデビュー　2着';
+  el('bulkPeriod').value='';el('bulkKind').value='pre';el('bulkType').value='対象レース';el('bulkDup').value='merge';el('bulkPtsNote').checked=false;
+  el('bulkPreview').onclick();el('bulkImport').onclick();
+  const recs=app.run('db.records').filter(x=>x.race==='メイクデビュー');
+  check('取り込み：別の人のメイクデビューは別のレースとして足し、同じ人のものは着順を直す',recs.length===2&&recs.find(x=>x.id==='x').results.map(y=>y.rank+y.name).join()==='2A'&&recs.some(x=>x.id!=='x'&&x.results.map(y=>y.rank+y.name).join()==='1B'),short(recs));
+}
+
 // ---- 4. 戦績出力のテキストを貼り戻すと、同じ記録に戻る ----
 {
   const app=loadApp();
