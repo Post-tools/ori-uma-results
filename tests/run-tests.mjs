@@ -552,6 +552,21 @@ const short=x=>JSON.stringify(x).slice(0,300);
   check('チェックを入れると、「取り込むレースがありません」の古い知らせが消える',before.includes('取り込むレースがありません')&&el('bulkStatus').textContent==='',short([before,el('bulkStatus').textContent]));
 }
 
+// ---- 3r. テンプレート：レース名の頭の記号（◆など）と、着順・出走の前の「で」を外す（12/21 追加） ----
+{
+  const app=loadApp();
+  const P=(t,def={})=>app.ctx.parseBulkResults(t,{records:[],periods:[],period:'',kind:'pre',type:'対象レース',ptsNote:false,...def});
+  const brief=r=>r.recs.map(x=>`${x.period}/${x.race}:${x.results.map(y=>y.rank+y.name).join(',')}`);
+  {const r=P('【出走者】サンプルA\n9月前半　◆アスター賞で1着\n10月後半　◆アイビーSで　3着\n11月前半　■京王杯ジュニアSで出走');
+   check('テンプレート：「◆アスター賞で1着」はアスター賞・1着として読む',JSON.stringify(brief(r))===JSON.stringify(['9月前半/アスター賞:1サンプルA','10月後半/アイビーS:3サンプルA','11月前半/京王杯ジュニアS:着順なしサンプルA']),short(brief(r)));}
+  {const r=P('【出走者】サンプルA\n6月後半　◆東京1600mで勝ち上がり');
+   check('読み飛ばした行のレース名の候補から、頭の記号を外す',r.skipped.length===1&&r.skipped[0].guessRace==='東京1600mで勝ち上がり'&&r.skipped[0].guessRank==='1',short(r.skipped));}
+  {const r=P('12月後半　◆有マ記念\n1着　サンプルA\n2着　サンプルB',{kind:'main'});
+   check('「時期　◆レース名」の下に着順の行が続くときも、頭の記号を外す',JSON.stringify(brief(r))===JSON.stringify(['12月後半/有マ記念:1サンプルA,2サンプルB']),short(brief(r)));}
+  {const r=P('【出走者】サンプルA\n7月前半　海でのんびり');
+   check('着順も出走も無い行の「で」は外さない（予定の行はそのまま）',r.skipped.length===1&&r.skipped[0].race==='海でのんびり',short(r.skipped));}
+}
+
 // ---- 4. 戦績出力のテキストを貼り戻すと、同じ記録に戻る ----
 {
   const app=loadApp();

@@ -170,7 +170,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <p class="muted" style="margin:8px 0 2px"><b>貼り付けられる形4：戦績テンプレート（プレ・オープニング・本編）</b></p>
 <pre class="sample">【出走者】サンプルA         ← 出走者の名前（「サンプルAの足取り」の行でも読めます）。無いときは、確認の画面で入れます
 ●クラシック期              ← 期の見出し（ジュニア／クラシック／シニア）。下の時期が「クラシック11月後半」になります
-11月後半　ジャパンカップ　1着   ← 時期　レース名　着順 を1行で（「八着」「優勝」「：3着」「（3着）」「出走→3着」「1着　逃げ切り」「宝塚記念8着」なども読めます）
+11月後半　ジャパンカップ　1着   ← 時期　レース名　着順 を1行で（「八着」「優勝」「：3着」「（3着）」「出走→3着」「1着　逃げ切り」「宝塚記念8着」「◆アスター賞で1着」なども読めます）
 12月前半　フクロウカフェに行きたい ← 時期だけの行や、レースではない予定（お出かけ・トレーニングなど）は読み飛ばします
 12月後半　有マ記念出走     ← 着順がまだ無い予定は、「出走」が書いてあれば「着順なし」で記録します
 ●シニア期
@@ -1106,7 +1106,9 @@ function bulkPeriodLine(line){
 // プレ・オープニングの戦績テンプレートの1行（「11月後半　ジャパンカップ　1着」「クラシック級11月後半　ジャパンカップ」）
 const TPL_LINE_RE=/^((?:ジュニア|クラシック|シニア)級?[\s　]*)?([0-9０-９]{1,2}月[\s　]*(?:前半|後半|上旬|中旬|下旬|第[0-9０-９]週))[\s　]+(.+)$/u;
 // 読み飛ばした行をレースとして取り込むときの候補（「メイクデビューを勝ち上がれて〜」→ メイクデビュー・1着）。確認の画面の欄で直せる
-const skipGuess=text=>{const t=String(text??'').trim();const m=t.match(/^(メイクデビュー|未勝利戦?|新馬戦?)/u);return {race:m?m[1]:t,rank:/勝ち上が|勝ち抜/u.test(t)?'1':''}};
+// レース名の頭に付いた記号（「◆アスター賞」の◆など）を外す
+const TPL_MARK_RE=/^[◆◇■□●○◎★☆▼▽▶►・※]+[\s　]*/u;
+const skipGuess=text=>{const t=String(text??'').trim().replace(TPL_MARK_RE,'');const m=t.match(/^(メイクデビュー|未勝利戦?|新馬戦?)/u);return {race:m?m[1]:t,rank:/勝ち上が|勝ち抜/u.test(t)?'1':''}};
 // 確認の画面で入れた着順を読む（空なら着順なし）
 const skipRankOf=v=>{const t=String(v??'').trim();return t?rankText(t):NO_RANK};
 // 全角数字を半角にする
@@ -1179,7 +1181,9 @@ function parseBulkResults(text,def){
       if((mm=rest.match(new RegExp(`^(.+?)[\\s　]+(${RANK_CORE})(?:[\\s　]*[（(]([^（()）]*)[）)]|[\\s　]+(.+))?$`,'u')))){rest=mm[1].trim();rank=rankText(mm[2]);note=(mm[3]||mm[4]||'').trim()}
       // 「芙蓉ステークス出走　1着」「有マ記念出走予定」の「出走」はレース名に入れない。着順の無い行は「出走」があるときだけレースにする
       const entered=/出走(?:予定)?$/u.test(rest.trim());
-      const race=rest.trim().replace(/[\s　]*(?:に)?出走(?:予定)?$/u,'').trim();
+      // 頭の記号（◆など）を外す。着順か「出走」があるときは、その前の「で」も外す（「◆アスター賞で1着」→ アスター賞）
+      let race=rest.trim().replace(/[\s　]*(?:に|で)?出走(?:予定)?$/u,'').replace(TPL_MARK_RE,'').trim();
+      if(rank!==NO_RANK)race=race.replace(/(?<=\S)で$/u,'').trim();
       cur=null;threadCur=false;skipRows=false;
       // 着順の無い「時期　レース名」のすぐ下に着順の行が続くときは、今までのメモと同じく、レースの見出しとして読む
       const nx=nextLine(i),rowsNext=(rowLike(nx)||threadRankRe.test(nx)||chakusaRe.test(nx))&&!TPL_LINE_RE.test(nx);
