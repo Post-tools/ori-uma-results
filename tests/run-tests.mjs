@@ -529,6 +529,44 @@ const short=x=>JSON.stringify(x).slice(0,300);
   check('読み飛ばした行の着順の欄：「降着」「失格」「1着」「１位」「十二着」「優勝」「」を読む',JSON.stringify(['降着','失格','1着','１位','十二着','優勝',''].map(rk))===JSON.stringify(['降着','失格','1','1','12','1','着順なし']),short(['降着','失格','1着','１位','十二着','優勝',''].map(rk)));
 }
 
+// ---- 3q. 確認の画面の下に、どの設定で取り込むかを出す・チェックしたら古い知らせを消す（12/21 追加） ----
+{
+  const app=loadApp();
+  const el=id=>app.ctx.document.getElementById(id);
+  const parts=new Map();const part=sel=>{if(!parts.has(sel))parts.set(sel,{...app.ctx.document.createElement('x'),dataset:{}});return parts.get(sel)};
+  app.ctx.document.querySelector=sel=>part(sel);
+  el('bulkText').value='【出走者】サンプルA\n6月後半　メイクデビューを勝ち上がれて何よりじゃ';el('bulkPeriod').value='';el('bulkKind').value='pre';el('bulkType').value='対象レース';el('bulkDup').value='merge';
+  el('bulkPreview').onclick();
+  const h=el('bulkResult').innerHTML;const tail=h.slice(h.lastIndexOf('取り込みの設定'));
+  check('確認の画面の下に、取り込みの設定（種類・区分）の但し書きが出る',h.includes('取り込みの設定')&&tail.includes('【プレ・オープニング】')&&tail.includes('data-bulkact="import"'),short(tail.slice(0,400)));
+  check('確認の画面の下に、同じ記録があるときの選び方の欄が出て、今の選択が選ばれている',/<select data-bulkdup[^>]*>/.test(tail)&&/<option value="merge" selected>/.test(tail),short(tail.slice(0,600)));
+  // 下の欄で選び直すと、上の欄も同じになる
+  const on=el('bulkResult')._on||{};
+  on.change&&on.change({target:{dataset:{bulkdup:''},value:'replace'}});
+  check('下の欄で選び直すと、上の「同じ記録が…」の欄も同じになる',el('bulkDup').value==='replace',short(el('bulkDup').value));
+  // チェックを入れる前に取り込みを押したときの知らせは、チェックを入れたら消える
+  el('bulkImport').onclick();
+  const before=el('bulkStatus').textContent;
+  part('[data-bulkskip="0"]').checked=true;
+  on.change&&on.change({target:{dataset:{bulkskip:'0'},type:'checkbox',checked:true}});
+  check('チェックを入れると、「取り込むレースがありません」の古い知らせが消える',before.includes('取り込むレースがありません')&&el('bulkStatus').textContent==='',short([before,el('bulkStatus').textContent]));
+}
+
+// ---- 3r. テンプレート：レース名の頭の記号（◆など）と、着順・出走の前の「で」を外す（12/21 追加） ----
+{
+  const app=loadApp();
+  const P=(t,def={})=>app.ctx.parseBulkResults(t,{records:[],periods:[],period:'',kind:'pre',type:'対象レース',ptsNote:false,...def});
+  const brief=r=>r.recs.map(x=>`${x.period}/${x.race}:${x.results.map(y=>y.rank+y.name).join(',')}`);
+  {const r=P('【出走者】サンプルA\n9月前半　◆アスター賞で1着\n10月後半　◆アイビーSで　3着\n11月前半　■京王杯ジュニアSで出走');
+   check('テンプレート：「◆アスター賞で1着」はアスター賞・1着として読む',JSON.stringify(brief(r))===JSON.stringify(['9月前半/アスター賞:1サンプルA','10月後半/アイビーS:3サンプルA','11月前半/京王杯ジュニアS:着順なしサンプルA']),short(brief(r)));}
+  {const r=P('【出走者】サンプルA\n6月後半　◆東京1600mで勝ち上がり');
+   check('読み飛ばした行のレース名の候補から、頭の記号を外す',r.skipped.length===1&&r.skipped[0].guessRace==='東京1600mで勝ち上がり'&&r.skipped[0].guessRank==='1',short(r.skipped));}
+  {const r=P('12月後半　◆有マ記念\n1着　サンプルA\n2着　サンプルB',{kind:'main'});
+   check('「時期　◆レース名」の下に着順の行が続くときも、頭の記号を外す',JSON.stringify(brief(r))===JSON.stringify(['12月後半/有マ記念:1サンプルA,2サンプルB']),short(brief(r)));}
+  {const r=P('【出走者】サンプルA\n7月前半　海でのんびり');
+   check('着順も出走も無い行の「で」は外さない（予定の行はそのまま）',r.skipped.length===1&&r.skipped[0].race==='海でのんびり',short(r.skipped));}
+}
+
 // ---- 4. 戦績出力のテキストを貼り戻すと、同じ記録に戻る ----
 {
   const app=loadApp();
