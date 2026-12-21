@@ -1102,12 +1102,27 @@ function bulkPeriodLine(line){
 }
 // プレ・オープニングの戦績テンプレートの1行（「11月後半　ジャパンカップ　1着」「クラシック級11月後半　ジャパンカップ」）
 const TPL_LINE_RE=/^((?:ジュニア|クラシック|シニア)級?[\s　]*)?([0-9０-９]{1,2}月[\s　]*(?:前半|後半|上旬|中旬|下旬|第[0-9０-９]週))[\s　]+(.+)$/u;
-// 漢数字の着順（「八着」「十二着」）を数字にする
 // 読み飛ばした行をレースとして取り込むときの候補（「メイクデビューを勝ち上がれて〜」→ メイクデビュー・1着）。確認の画面の欄で直せる
 const skipGuess=text=>{const t=String(text??'').trim();const m=t.match(/^(メイクデビュー|未勝利戦?|新馬戦?)/u);return {race:m?m[1]:t,rank:/勝ち上が|勝ち抜/u.test(t)?'1':''}};
-// 確認の画面で入れた着順を読む（空なら着順なし。「1着」「１位」「二着」「優勝」も読む）
-const skipRankOf=v=>{let t=String(v??'').trim().replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));if(!t)return NO_RANK;if(t==='優勝')return '1';t=t.replace(/[\s　]*(?:着|位)$/u,'');t=kanjiNum(t);return /^\d+$/.test(t)?String(Number(t)):t};
+// 確認の画面で入れた着順を読む（空なら着順なし）
+const skipRankOf=v=>{const t=String(v??'').trim();return t?rankText(t):NO_RANK};
+// 全角数字を半角にする
+const z2h=t=>String(t).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
+// 着順の文字を記録の形にする（「1着」「１位」「十二着」→ 数字、「優勝」→ 1。「降着」「競走中止」などの文字の着順はそのまま）
+const rankText=v=>{let t=z2h(String(v??'').trim());if(t==='優勝')return '1';t=t.replace(/^([0-9一二三四五六七八九十]+)[\s　]*(?:着|位)$/u,'$1');t=kanjiNum(t);return /^\d+$/.test(t)?String(Number(t)):t};
+// 漢数字の着順（「八」「十二」）を数字にする
 const kanjiNum=t=>{const d='〇一二三四五六七八九';if(!/^[一二三四五六七八九十]+$/u.test(t))return t;if(!t.includes('十'))return String(Number([...t].map(c=>d.indexOf(c)).join('')));const [a,b]=t.split('十');return String((a?d.indexOf(a):1)*10+(b?d.indexOf(b):0))};
+// テンプレートの1人分の結果を足す。同じ時期・同じレース名は1つのレースにまとめる（メイクデビュー・未勝利戦・新馬戦は、同じ人のものだけ）
+// 同じ人の結果がすでにあれば、着順（着順なし以外）と備考を書き換える。名前が無いときは、まとまり（_g）で人を見分ける
+function tplAddResult(recs,o){
+  const mine=y=>o.runner?y.name===o.runner:(y.name===''&&y._g===o.group);
+  const res=o.runner?{rank:o.rank,name:o.runner,note:o.note||''}:{rank:o.rank,name:'',note:o.note||'',_g:o.group};
+  const same=recs.find(x=>x.tpl&&x.kind===o.kind&&x.period===o.period&&x.race===o.race&&(!soloRace(o.race)||x.results.some(mine)));
+  if(!same){recs.push({period:o.period,race:o.race,type:o.type,kind:o.kind,results:[res],line:o.line,tpl:true,...(o.runner?{}:{needsRunner:true})});return}
+  const e=same.results.find(mine);
+  if(e){if(o.rank!==NO_RANK)e.rank=o.rank;if(o.note)e.note=o.note}else same.results.push(res);
+  if(!o.runner)same.needsRunner=true;
+}
 function parseBulkResults(text,def){
   text=normalizeDiceToolText(text);
   const recs=[],errors=[],warns=[];
@@ -1122,7 +1137,7 @@ function parseBulkResults(text,def){
   const threadRankRe=/^[\s┃│|　🥇🥈🥉]*([0-9０-９]+)\s*(?:着|位)(タイ|T)?\s*[:：]\s*(.+)$/u;
   // 「1着 名前 (69) アタマ」の形（合計ポイントと着差。着差は「---」「同着」「ハナ」「1 1/4」など）
   const chakusaRe=/^([0-9０-９]+)\s*(?:着|位)[\s　]+(.+?)[\s　]*[（(]\s*(-?[0-9０-９]+)\s*(?:pt)?\s*[）)][\s　]*([-－ー―]{2,}|同着|ハナ|アタマ|クビ|大差|[0-9０-９]+(?:[\s　]+[0-9０-９]+\s*[\/／]\s*[0-9０-９]+)?(?:\s*馬身)?|[0-9０-９]+\s*[\/／]\s*[0-9０-９]+(?:\s*馬身)?)$/u;
-  const z2h=t=>t.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
+  // 全角数字の変換（z2h）と着順の文字（rankText）は、上の共通の処理を使う
   const nextLine=i=>{for(let k=i+1;k<lines.length;k++){const t=lines[k].trim();if(t)return t}return ''};
   const isSep=t=>/^[-－ー─━=＝_]{3,}$/.test(t);
   let threadCur=false;
@@ -1131,7 +1146,7 @@ function parseBulkResults(text,def){
   const knownPeriods=new Set((Array.isArray(def.periods)?def.periods:[]).map(p=>String(p).trim()).filter(Boolean));
   // 着順の行に見える行か（「1着　名前」「名前　1着」「競走中止　名前」など）
   const rowLike=t=>new RegExp(`^(?:[0-9０-９]+\\s*(?:着|位)|[0-9０-９]+[\\s　]|(?:${TEXT_RANKS})[\\s　])|[\\s　]*(?:[0-9０-９]+\\s*(?:着|位)|[\\s　](?:${TEXT_RANKS}))(?:[\\s　]*[（(].*[）)])?$`,'u').test(t);
-  const toRank=t=>{t=t.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));const m=t.match(/^(\d+)\s*(?:着|位)?$/);return m?String(Number(m[1])):t};
+  const toRank=rankText;
   lines.forEach((raw,i)=>{
     const line=raw.trim(),no=i+1;
     if(!line){skipRows=false;
@@ -1158,23 +1173,19 @@ function parseBulkResults(text,def){
         .replace(new RegExp(`[\\s　]*[（(][\\s　]*(${RANK_CORE})[\\s　]*[）)]$`,'u'),'　$1')
         .replace(new RegExp(`[\\s　]*[：:→⇒][\\s　]*(?=(?:${RANK_CORE})(?:[\\s　（(]|$))`,'u'),'　');
       // 着順のあとのカッコや言葉は備考（「1着（ハナ差）」「1着　逃げ切り」）。着順の無い行の「（GⅠ）」はレース名のまま。「優勝」は1着
-      if((mm=rest.match(new RegExp(`^(.+?)[\\s　]+(${RANK_CORE})(?:[\\s　]*[（(]([^（()）]*)[）)]|[\\s　]+(.+))?$`,'u')))){rest=mm[1].trim();rank=mm[2]==='優勝'?'1':toRank(kanjiNum(mm[2].replace(/[\s　]*(?:着|位)$/u,'')));note=(mm[3]||mm[4]||'').trim()}
+      if((mm=rest.match(new RegExp(`^(.+?)[\\s　]+(${RANK_CORE})(?:[\\s　]*[（(]([^（()）]*)[）)]|[\\s　]+(.+))?$`,'u')))){rest=mm[1].trim();rank=rankText(mm[2]);note=(mm[3]||mm[4]||'').trim()}
       // 「芙蓉ステークス出走　1着」「有マ記念出走予定」の「出走」はレース名に入れない。着順の無い行は「出走」があるときだけレースにする
       const entered=/出走(?:予定)?$/u.test(rest.trim());
       const race=rest.trim().replace(/[\s　]*(?:に)?出走(?:予定)?$/u,'').trim();
       cur=null;threadCur=false;skipRows=false;
       // 着順の無い「時期　レース名」のすぐ下に着順の行が続くときは、今までのメモと同じく、レースの見出しとして読む
-      if(rank===NO_RANK&&!note&&rowLike(nextLine(i))&&!TPL_LINE_RE.test(nextLine(i))){period=p;cur={period,race,type,kind,results:[],line:no,plain:true,fresh:true};recs.push(cur);return}
+      const nx=nextLine(i),rowsNext=(rowLike(nx)||threadRankRe.test(nx)||chakusaRe.test(nx))&&!TPL_LINE_RE.test(nx);
+      if(rank===NO_RANK&&!note&&rowsNext){period=p;cur={period,race,type,kind,results:[],line:no,plain:true,fresh:true};recs.push(cur);return}
       if(!runner&&group<0){runnerGroups.push({line:no,hint:''});group=runnerGroups.length-1}
       // 着順も「出走」も無い行（「ねんね」「フクロウカフェに行きたいのう」「ホープフルＳ」など）は、予定として読み飛ばす（確認の画面でチェックすれば取り込める）
       if(rank===NO_RANK&&!entered){{const g=skipGuess(race);skipped.push({line:no,period:p,race,guessRace:g.race,guessRank:g.rank,type,kind,runner,group:runner?-1:group})}return}
       if(rank===NO_RANK)tplNoRank++;
-      const res=runner?{rank,name:runner,note}:{rank,name:'',note,_g:group};
-      // 同じ時期・同じレース名は1つのレースにまとめる（メイクデビュー・未勝利戦・新馬戦は、同じ人のものだけ）
-      const sameRunner=x=>x.results.some(y=>runner?y.name===runner:(y.name===''&&y._g===group));
-      const same=recs.find(x=>x.tpl&&x.kind===kind&&x.period===p&&x.race===race&&(!soloRace(race)||sameRunner(x)));
-      if(same){const e=same.results.find(x=>runner?x.name===runner:(x.name===''&&x._g===group));if(e){if(rank!==NO_RANK)e.rank=rank;if(note)e.note=note}else same.results.push(res);if(!runner)same.needsRunner=true;return}
-      recs.push({period:p,race,type,kind,results:[res],line:no,tpl:true,...(runner?{}:{needsRunner:true})});
+      tplAddResult(recs,{period:p,race,type,kind,line:no,runner,group,rank,note});
       return;
     }
     // スレの結果の見出し：🏆付き、または次の行が区切り線か「1着:」の行
@@ -1190,7 +1201,7 @@ function parseBulkResults(text,def){
     }
     // 「1. 名前 (86)」の形（番号＋点＋名前、かっこの中が数字なら合計ポイント）
     else if(!m&&(m=line.match(/^([0-9０-９]+)\s*[.．]\s*(.+?)\s*[（(]\s*(-?[0-9０-９]+)\s*(?:pt)?\s*[）)]\s*$/u))){
-      m=[line,m[1],'',`${m[2]} - 総合 ${m[3].replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0))}pt`];
+      m=[line,m[1],'',`${m[2]} - 総合 ${z2h(m[3])}pt`];
     }else if(!m&&(m=line.match(/^([0-9０-９]+)\s*[.．]\s+(.+)$/u))){m=[line,m[1],'',m[2]]}
     else if(!m)m=line.match(threadRankRe);
     if(m){
@@ -1440,11 +1451,7 @@ function bulkWithSkipped(parsed){
     const el=document.querySelector(`[data-bulkskip="${k}"]`);if(!el||!el.checked)return;
     const nameEl=document.querySelector(`[data-bulkskipname="${k}"]`),rankEl=document.querySelector(`[data-bulkskiprank="${k}"]`);
     const race=(nameEl&&nameEl.value.trim())||x.guessRace||x.race,rank=skipRankOf(rankEl?rankEl.value:x.guessRank);
-    const res=x.runner?{rank,name:x.runner,note:''}:{rank,name:'',note:'',_g:x.group};
-    const same=recs.find(r=>r.tpl&&r.kind===(x.kind||'main')&&r.period===x.period&&r.race===race&&(!soloRace(race)||r.results.some(y=>x.runner?y.name===x.runner:(y.name===''&&y._g===x.group))));
-    if(!same){recs.push({period:x.period,race,type:x.type,kind:x.kind||'main',results:[res],line:x.line,tpl:true,...(x.runner?{}:{needsRunner:true})});return}
-    if(!same.results.some(y=>x.runner?y.name===x.runner:(y.name===''&&y._g===x.group)))same.results.push(res);
-    if(!x.runner)same.needsRunner=true;
+    tplAddResult(recs,{period:x.period,race,type:x.type,kind:x.kind||'main',line:x.line,runner:x.runner,group:x.group,rank,note:''});
   });
   return recs;
 }
