@@ -516,6 +516,19 @@ const short=x=>JSON.stringify(x).slice(0,300);
   check('取り込み：チェックした行の開催時期も、貼った文の順に並ぶ',ps==='シニア6月後半,シニア9月後半',ps);
 }
 
+// ---- 3p. 点検で見つかったぶつかり：メダル付きの着順の行・「降着」（12/21 追加） ----
+{
+  const app=loadApp();
+  const P=(t,def={})=>app.ctx.parseBulkResults(t,{records:[],periods:[],period:'',kind:'main',type:'対象レース',ptsNote:false,...def});
+  const brief=r=>r.recs.map(x=>`${x.period}/${x.race}:${x.results.map(y=>y.rank+y.name).join(',')}`);
+  {const r=P('4月前半　皐月賞\n🥇1着: タイコウスルヨ - 総合 20pt\n🥈2着: マケルキシナイ - 総合 18pt',{period:'第5ターン'});
+   check('「時期　レース名」の下にメダル付きの着順の行が続くときは、レースの見出しとして読む',JSON.stringify(brief(r))===JSON.stringify(['4月前半/皐月賞:1タイコウスルヨ,2マケルキシナイ'])&&r.skipped.length===0&&r.errors.length===0,short([brief(r),r.skipped,r.errors]));}
+  {const r=P('【出走者】A\n11月後半　ジャパンカップ　降着\n12月後半　有マ記念　1着');
+   check('テンプレート：「降着」は「降着」のまま読む',JSON.stringify(brief(r))===JSON.stringify(['11月後半/ジャパンカップ:降着A','12月後半/有マ記念:1A']),short(brief(r)));}
+  const rk=v=>app.run(`skipRankOf(${JSON.stringify(v)})`);
+  check('読み飛ばした行の着順の欄：「降着」「失格」「1着」「１位」「十二着」「優勝」「」を読む',JSON.stringify(['降着','失格','1着','１位','十二着','優勝',''].map(rk))===JSON.stringify(['降着','失格','1','1','12','1','着順なし']),short(['降着','失格','1着','１位','十二着','優勝',''].map(rk)));
+}
+
 // ---- 4. 戦績出力のテキストを貼り戻すと、同じ記録に戻る ----
 {
   const app=loadApp();
