@@ -742,5 +742,12 @@ const short=x=>JSON.stringify(x).slice(0,300);
   check('開け閉め：編集中の記録が消えていたときは、保存の知らせが見えるよう開いたまま',b.state()==='true/false'&&b.el('recStatus').textContent.includes('見つからなかった'),b.state());
 }
 
+// ---- 使い方の「まずはこの3つだけ」 ----
+{
+  const at=html.indexOf('id="quickStart"'),box=html.slice(at,html.indexOf('</ol>',at));
+  check('使い方：「まずはこの3つだけ」に手順が3つある',at>0&&(box.match(/<li>/g)||[]).length===3);
+  check('使い方：画像が3枚とも、ファイルの中に埋め込まれている',(box.match(/<img alt="[^"]+" width="\d+" height="\d+" src="data:image\/webp;base64,[A-Za-z0-9+/]+=*">/g)||[]).length===3);
+}
+
 console.log(`\n合格 ${pass}件／失敗 ${fail}件`);
 process.exit(fail?1:0);
