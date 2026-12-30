@@ -50,6 +50,15 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .editing{outline:3px solid #f0b429}
 .just-saved{outline:3px solid #2f9e44}
 details summary{cursor:pointer;font-weight:bold}
+section.reg-box{padding:0}
+.reg-box>details>summary{list-style:none;font-size:17px;display:flex;align-items:center;gap:10px;padding:14px 16px;user-select:none}
+.reg-box>details>summary::-webkit-details-marker{display:none}
+.reg-box>details>summary::before{content:"＋";display:inline-grid;place-items:center;flex:none;width:24px;height:24px;border-radius:6px;background:var(--btn);color:var(--btn-text);font-weight:bold}
+.reg-box>details[open]>summary::before{content:"－"}
+.reg-box:has(>details[open]){border-color:var(--accent)}
+.reg-box>details>summary h2{display:inline;margin:0 8px 0 0}
+.reg-box>details>summary .muted{font-weight:normal}
+.reg-body{padding:0 16px 16px}
 [hidden]{display:none!important}
 #tabs{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;gap:6px;padding:8px var(--edge)}
 #tabs button{white-space:nowrap;background:var(--btn)}
@@ -98,9 +107,8 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 </nav>
 <main>
 
-<section data-tab="input" id="secForm">
-<h2>1レースずつ手で入力する</h2>
-<p class="muted" style="margin:0 0 6px">スレやダイスツールの結果のテキストがあるときは、下の「まとめて取り込む」で、何レース分でもまとめて記録できます。 <button type="button" class="linkish" id="goBulk">まとめて取り込むへ</button></p>
+<section data-tab="input" id="secForm" class="reg-box"><details id="boxSingle" open>
+<summary id="sumSingle"><span><h2>1レースずつ手で入力する</h2><span class="muted" id="singleNote">着順と名前を1行ずつ入れます</span></span></summary><div class="reg-body">
 <div class="two">
 <div><label for="period">開催時期（例：第3ターン）</label><input id="period" type="text" list="periodList" autocomplete="off"></div>
 <div><label for="race">レース名（例：皐月賞）</label><input id="race" type="text" list="raceList" autocomplete="off"></div>
@@ -123,10 +131,10 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <button id="cancelEdit" type="button" style="display:none">編集をやめる</button>
 </div>
 <div id="recStatus" class="status"></div>
-</section>
+</div></details></section>
 
-<section data-tab="input" id="secBulk">
-<h2>まとめて取り込む</h2>
+<section data-tab="input" id="secBulk" class="reg-box"><details id="boxBulk">
+<summary id="sumBulk"><span><h2>まとめて取り込む</h2><span class="muted">スレやダイスツールの結果を貼り付けます</span></span></summary><div class="reg-body">
 <p class="muted">スレやダイスツールの結果を、そのまま下の欄に貼り付けて「内容を確認する」を押します。何レース分でもまとめて貼れて、取り込む前に内容を確認できます。</p>
 <p class="muted"><b>※レース名と参加者名は、別の行に分けて書くと読み込めます</b>（例：「ホープフルステークス　ハクタイジコガネ　1着」のように1行に書くと、どこまでがレース名か分からず読めません。「ホープフルステークス」の行と「ハクタイジコガネ　1着」の行に分けてください）。</p>
 <details style="margin:6px 0"><summary class="muted" style="cursor:pointer"><b>貼り付けられる形（くわしく）</b></summary>
@@ -194,7 +202,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <div class="actions"><button id="bulkPreview" class="primary" type="button">内容を確認する</button><button id="bulkImport" type="button" disabled>この内容で取り込む</button><button id="bulkCancel" type="button" hidden>取り込みをやめる</button><button id="bulkUndo" type="button" class="danger" style="display:none">直前の取り込みを取り消す</button></div>
 <div id="bulkResult"></div>
 <div id="bulkStatus" class="status"></div>
-</section>
+</div></details></section>
 <section data-tab="list">
 <h2>記録の一覧</h2>
 <div class="two">
@@ -279,7 +287,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 
 <details open><summary>タブの役割</summary>
 <ul>
-<li><b>記録入力:</b> 「1レースずつ手で入力する」と、スレやダイスツールの結果を貼る「まとめて取り込む」の2つがあります。</li>
+<li><b>記録入力:</b> 「1レースずつ手で入力する」と、スレやダイスツールの結果を貼る「まとめて取り込む」の2つがあります。見出しを押したほうだけが開き、もう片方は畳まれます（書きかけの内容は残ります）。最後の開け閉めは、このブラウザで次に開いたときも同じです。</li>
 <li><b>記録一覧:</b> 保存した記録を見ます。直す・消すも、ここから行います。</li>
 <li><b>戦績出力:</b> 掲示板に貼るテキストと、ExcelやGoogleスプレッドシート用のファイルを作ります。</li>
 <li><b>設定・保存:</b> 開催時期の並び替え、名前の一括変更、マネージャーのデータの取り込み、データの保存・復元を行います。</li>
@@ -289,7 +297,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 
 <details open><summary>はじめに：基本の流れ</summary>
 <ol>
-<li>「<b>記録入力</b>」タブを開きます。</li>
+<li>「<b>記録入力</b>」タブの「1レースずつ手で入力する」を開きます。</li>
 <li>「開催時期」（例：第3ターン）と「レース名」（例：皐月賞）を入れます。</li>
 <li>「この記録の種類」で、<b>プレ・オープニング</b>で決まった記録か、<b>本編</b>の記録かを選びます。</li>
 <li>「着順表」に、着順と名前を入れます（備考は任意です）。行が足りなければ「＋ 行を追加」を押します。</li>
@@ -371,7 +379,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 </details>
 
 <details><summary>まとめて取り込む（スレ・ダイスツールの結果）</summary>
-<p>「<b>記録入力</b>」タブの下にある「<b>まとめて取り込む</b>」に、結果のテキストをそのまま貼り付けます。何レース分でも、まとめて貼れます。</p>
+<p>「<b>記録入力</b>」タブの「<b>まとめて取り込む</b>」を開いて、結果のテキストをそのまま貼り付けます。何レース分でも、まとめて貼れます。</p>
 <p>貼り付けられるもの：</p>
 <ul>
 <li><b>スレに出した結果:</b> 「1着: 名前 - 総合 23pt …」や「1. 名前 (86)」の形。【】の中がレース名になり、「海外」が入っていれば海外レースになります（本編のとき。プレ・オープニングの記録は、区分もプレ・オープニングです）。</li>
@@ -462,6 +470,8 @@ const PRE_TYPE='プレ・オープニング';
 const typeOf=r=>r.kind==='pre'?PRE_TYPE:r.type;
 let db=load();
 let editingId=null;
+let inputMode='single'; // 記録入力で開いている欄（single：1レースずつ／bulk：まとめて取り込む／none：両方畳む）
+function openInputBox(mode){$('boxSingle').open=mode==='single';$('boxBulk').open=mode==='bulk'}
 let rowsData=[{rank:'1',name:'',note:''}];
 
 function load(){
@@ -622,7 +632,7 @@ $('saveRec').onclick=()=>{
   if(!save())return;
   const msg=(!rec&&editingId?'編集していた記録が見つからなかったため（取り込みの取り消しなどで消えたため）、新しい記録として保存しました。':'')+savedMessage(saved,before);
   lastSavedMsg=msg;
-  resetForm(true);renderAll();setStatus('recStatus',msg);
+  resetForm(true);if(!rec)openInputBox('single');renderAll();setStatus('recStatus',msg); // 知らせが見えるように、欄は開いたままにする
   // 「記録一覧」の「編集」から直したときは、記録一覧のその記録に戻る（直した結果がすぐ見えるように）
   if(rec){
     showTab('list');setStatus('listStatus',msg);
@@ -630,7 +640,9 @@ $('saveRec').onclick=()=>{
     if(el){el.classList.add('just-saved');el.scrollIntoView({block:'center'});setTimeout(()=>el.classList.remove('just-saved'),4000)}
   }
 };
+const SINGLE_NOTE='着順と名前を1行ずつ入れます';
 function resetForm(keepPeriod){
+  if(editingId){openInputBox(inputMode);$('singleNote').textContent=SINGLE_NOTE} // 編集のために開いた欄を、元の開け閉めに戻す
   const p=$('period').value;
   editingId=null;rowsData=[{rank:'1',name:'',note:''}];
   $('race').value='';$('period').value=keepPeriod?p:'';if(!keepPeriod)$('periodKind').value='main';formType='対象レース';if($('periodKind').value!=='pre')$('raceType').value='対象レース';syncRaceType();
@@ -677,6 +689,7 @@ $('recList').addEventListener('click',e=>{
     editingId=r.id;$('period').value=r.period;$('race').value=r.race;$('periodKind').value=r.kind;formType=r.type;$('raceType').value=r.type;syncRaceType();
     rowsData=r.results.map(x=>({...x}));drawRows();
     $('cancelEdit').style.display='';$('saveRec').textContent='変更を保存';
+    $('singleNote').textContent=`「${r.period}／${r.race}」を編集中です`;openInputBox('single'); // 畳んであっても編集の欄が見えるように開く（覚えた開け閉めは変えない）
     showTab('input');const sec=$('secForm');sec.classList.add('editing');sec.scrollIntoView({behavior:'smooth'});
     setStatus('recStatus','「'+r.period+'／'+r.race+'」を編集中です。');setStatus('listStatus','');
   }
@@ -944,7 +957,18 @@ function showTab(name){
   window.scrollTo(0,0);
 }
 document.querySelectorAll('[data-tabbtn]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tabbtn)));
-$('goBulk').onclick=()=>{$('secBulk').scrollIntoView({behavior:'smooth',block:'start'})};
+// 記録入力の「1レースずつ」と「まとめて取り込む」：使うほうだけを開き、最後の開け閉め（両方畳んだ状態も）を覚えておく（戦績のデータとは別の保存名）
+const INPUTMODEKEY='oriuma_results_input_mode';
+try{const v=localStorage.getItem(INPUTMODEKEY);if(['single','bulk','none'].includes(v))inputMode=v}catch{}
+openInputBox(inputMode);
+[['single','boxSingle','sumSingle'],['bulk','boxBulk','sumBulk']].forEach(([mode,box,sum])=>$(sum).addEventListener('click',e=>{
+  e.preventDefault();
+  const top=$(sum).getBoundingClientRect().top;
+  inputMode=$(box).open?'none':mode;
+  openInputBox(inputMode);
+  window.scrollBy(0,$(sum).getBoundingClientRect().top-top); // 上の欄が畳まれても、押した見出しの位置を動かさない
+  try{localStorage.setItem(INPUTMODEKEY,inputMode)}catch{} // 覚えられなくても、入力には影響しない
+}));
 
 
 // ---- 名前の一括変更（設定・保存タブ） ----

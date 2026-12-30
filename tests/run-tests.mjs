@@ -702,5 +702,34 @@ const short=x=>JSON.stringify(x).slice(0,300);
   check('xlsx：ZIPの中身がそろっている',buf.readUInt32LE(0)===0x04034b50&&names.length===6&&names.includes('xl/worksheets/sheet1.xml'),short(names));
 }
 
+// ---- 7. 記録入力の2つの欄の開け閉め ----
+{
+  const start=(storage={})=>{
+    const app=loadApp(storage);const el=id=>app.ctx.document.getElementById(id);
+    app.ctx.scrollBy=()=>{};
+    ['sumSingle','sumBulk'].forEach(id=>{el(id).getBoundingClientRect=()=>({top:0})});
+    return {app,el,press:id=>el(id)._on.click({preventDefault(){}}),state:()=>`${el('boxSingle').open}/${el('boxBulk').open}`,saved:()=>app.store.get('oriuma_results_input_mode')};
+  };
+  const a=start();
+  check('開け閉め：はじめは「1レースずつ」だけが開く',a.state()==='true/false',a.state());
+  a.press('sumBulk');
+  check('開け閉め：「まとめて」を押すと「1レースずつ」が畳まれ、覚える',a.state()==='false/true'&&a.saved()==='bulk',a.state());
+  a.press('sumBulk');
+  check('開け閉め：開いている見出しを押すと両方畳まれる',a.state()==='false/false'&&a.saved()==='none',a.state());
+  check('開け閉め：覚えた欄で開く',start({oriuma_results_input_mode:'bulk'}).state()==='false/true');
+  check('開け閉め：知らない値なら「1レースずつ」を開く',start({oriuma_results_input_mode:'xxx'}).state()==='true/false');
+  const b=start({oriuma_results_input_mode:'bulk'});
+  b.app.run(`db.records=[{id:'a',period:'第1ターン',race:'皐月賞',type:'対象レース',kind:'main',results:[{rank:'1',name:'A',note:''}]}];db.periods=['第1ターン'];`);
+  const edit=()=>b.el('recList')._on.click({target:{dataset:{edit:'a'}}});
+  edit();
+  check('開け閉め：「編集」で「1レースずつ」が開き、覚えた開け閉めは変えない',b.state()==='true/false'&&b.saved()==='bulk'&&b.el('singleNote').textContent.includes('皐月賞'),b.state());
+  b.el('cancelEdit').onclick();
+  check('開け閉め：「編集をやめる」で元の開け閉めに戻る',b.state()==='false/true'&&!b.el('singleNote').textContent.includes('皐月賞'),b.state());
+  edit();b.el('saveRec').onclick();
+  check('開け閉め：編集を保存しても元の開け閉めに戻る',b.state()==='false/true'&&b.app.run('db.records.length')===1,b.state());
+  edit();b.app.run('db.records=[]');b.el('saveRec').onclick();
+  check('開け閉め：編集中の記録が消えていたときは、保存の知らせが見えるよう開いたまま',b.state()==='true/false'&&b.el('recStatus').textContent.includes('見つからなかった'),b.state());
+}
+
 console.log(`\n合格 ${pass}件／失敗 ${fail}件`);
 process.exit(fail?1:0);
