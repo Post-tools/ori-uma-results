@@ -84,13 +84,13 @@ const short=x=>JSON.stringify(x).slice(0,300);
   const cases=[
     ['見本（戦績出力の形）',app.run('BULK_SAMPLE'),['アルテミスS[対象レース]:1ウマ娘A(逃げ切り),2ウマ娘B,3ウマ娘C','皐月賞[対象レース]:1ウマ娘B,2ウマ娘A,競走中止ウマ娘C']],
     ['見本（スレの結果）',app.run('BULK_SAMPLE_THREAD'),['モーリス・ド・ゲスト賞[海外レース]:1海外ウマ娘A,2海外ウマ娘B,3ウマ娘A','関屋記念[対象レース]:1ウマ娘B,2ウマ娘C','(名前なし)[対象レース]:1ウマ娘A,2ウマ娘B,3ウマ娘C']],
-    ['記号の無いレース名と「1. 名前 (86)」','・JBCスプリント\n1着:サンコウニシテネ\n2着:名もなきウマ娘B\n\n1. タイコウスルヨ (86)\n2. マケルキシナイ (67)',['JBCスプリント[対象レース]:1サンコウニシテネ,2名もなきウマ娘B','(名前なし)[対象レース]:1タイコウスルヨ,2マケルキシナイ']],
-    ['「1着 名前 (69) 着差」が2レース続く','1着 プリティタレット (69) ---\n2着 マウニャア (68) アタマ\n3着 アリュシアクレスト (66) 1/2\n3着 ティアーズティアラ (66) 同着\n1着 X (50) ---\n2着 Y (40) 1 1/4馬身',['(名前なし)[対象レース]:1プリティタレット,2マウニャア,3アリュシアクレスト,3ティアーズティアラ','(名前なし)[対象レース]:1X,2Y']],
-    ['■のレースの下に「1着 名前 (69) 着差」','■皐月賞\n1着 プリティタレット (69) ---\n2着 マウニャア (68) アタマ',['皐月賞[対象レース]:1プリティタレット,2マウニャア']],
+    ['記号の無いレース名と「1. 名前 (86)」','・JBCスプリント\n1着:ウマ娘A\n2着:ウマ娘D\n\n1. ウマ娘B (86)\n2. ウマ娘C (67)',['JBCスプリント[対象レース]:1ウマ娘A,2ウマ娘D','(名前なし)[対象レース]:1ウマ娘B,2ウマ娘C']],
+    ['「1着 名前 (69) 着差」が2レース続く','1着 ウマ娘A (69) ---\n2着 ウマ娘B (68) アタマ\n3着 ウマ娘C (66) 1/2\n3着 ウマ娘D (66) 同着\n1着 X (50) ---\n2着 Y (40) 1 1/4馬身',['(名前なし)[対象レース]:1ウマ娘A,2ウマ娘B,3ウマ娘C,3ウマ娘D','(名前なし)[対象レース]:1X,2Y']],
+    ['■のレースの下に「1着 名前 (69) 着差」','■皐月賞\n1着 ウマ娘A (69) ---\n2着 ウマ娘B (68) アタマ',['皐月賞[対象レース]:1ウマ娘A,2ウマ娘B']],
     ['■のレースの下に「1着: 名前」（12/17 修正）','【第2ターン】\n■有馬記念\n1着: A\n2着: B',['有馬記念[対象レース]:1A,2B']],
     ['■のレースの下に「1. 名前」（12/17 修正）','【第2ターン】\n■有馬記念\n1. A\n2. B',['有馬記念[対象レース]:1A,2B']],
     ['1行に複数人（備考のカッコの中の／は区切らない）','【第2ターン】\n▼海外レース\n■凱旋門賞\n1着　A（快勝／大差）／2着　B\n競走中止　C',['凱旋門賞[海外レース]:1A(快勝／大差),2B,競走中止C']],
-    ['■のレースの下に半角の「/」で並べた形・行末の全角スペース（12/20 修正）','【第1ターン】\n■関屋記念\n1着　タイコウスルヨ/2着　マケルキシナイ\n\n■ダービー\n1着　サンコウニシテネ/2着　名も無きウマ娘B/3着　名も無きウマ娘A\n\n■モーリス・ド・ゲスト賞\n1着　海外ウマ娘A/2着　海外ウマ娘B/3着　サンコウニシテネ　',['関屋記念[対象レース]:1タイコウスルヨ,2マケルキシナイ','ダービー[対象レース]:1サンコウニシテネ,2名も無きウマ娘B,3名も無きウマ娘A','モーリス・ド・ゲスト賞[対象レース]:1海外ウマ娘A,2海外ウマ娘B,3サンコウニシテネ']],
+    ['■のレースの下に半角の「/」で並べた形・行末の全角スペース（12/20 修正）','【第1ターン】\n■関屋記念\n1着　ウマ娘B/2着　ウマ娘C\n\n■ダービー\n1着　ウマ娘A/2着　ウマ娘D/3着　ウマ娘E\n\n■モーリス・ド・ゲスト賞\n1着　海外ウマ娘A/2着　海外ウマ娘B/3着　ウマ娘A　',['関屋記念[対象レース]:1ウマ娘B,2ウマ娘C','ダービー[対象レース]:1ウマ娘A,2ウマ娘D,3ウマ娘E','モーリス・ド・ゲスト賞[対象レース]:1海外ウマ娘A,2海外ウマ娘B,3ウマ娘A']],
     ['名前の中の半角「/」は区切らない','■皐月賞\n1着　A/B\n2着　C',['皐月賞[対象レース]:1A/B,2C']],
     ['閉じかっこの欠けた見出し','🏆 【関屋記念（GⅢ 結果\n1位: A - 総合 3pt\n2位: B - 総合 2pt',['関屋記念[対象レース]:1A,2B']],
   ];
@@ -103,7 +103,7 @@ const short=x=>JSON.stringify(x).slice(0,300);
 {
   const app=loadApp();
   const el=id=>app.ctx.document.getElementById(id);
-  const text='【第1ターン】\n■関屋記念\n1着　タイコウスルヨ/2着　マケルキシナイ';
+  const text='【第1ターン】\n■関屋記念\n1着　ウマ娘B/2着　ウマ娘C';
   el('bulkText').value=text;el('bulkKind').value='main';el('bulkType').value='対象レース';el('bulkDup').value='skip';
   el('bulkPreview').onclick();
   check('取り込みをやめる：確認のあと、取り込むボタンとやめるボタンが押せる',el('bulkImport').disabled===false&&el('bulkCancel').hidden===false,short({imp:el('bulkImport').disabled,cancel:el('bulkCancel').hidden}));
@@ -125,7 +125,7 @@ const short=x=>JSON.stringify(x).slice(0,300);
   // 確認の画面の入力欄（data-bulkname）と一覧の行（data-bulkrow）の身代わり
   const parts=new Map();const part=sel=>{if(!parts.has(sel))parts.set(sel,{...app.ctx.document.createElement('x'),dataset:{}});return parts.get(sel)};
   app.ctx.document.querySelector=sel=>part(sel);
-  const text='1着 プリティタレット (69) ---\n2着 マウニャア (68) アタマ\n3着 アリュシアクレスト (66) 1/2';
+  const text='1着 ウマ娘A (69) ---\n2着 ウマ娘B (68) アタマ\n3着 ウマ娘C (66) 1/2';
   el('bulkText').value=text;el('bulkPeriod').value='11月後半';el('bulkKind').value='main';el('bulkType').value='対象レース';el('bulkDup').value='skip';
   el('bulkPreview').onclick();
   check('レース名なし：確認の画面にレース名の入力欄が出る',el('bulkImport').disabled===false&&el('bulkResult').innerHTML.includes('data-bulkname="0"')&&el('bulkResult').innerHTML.includes('data-bulkrow="0"'),short(el('bulkResult').innerHTML));
@@ -158,12 +158,12 @@ const short=x=>JSON.stringify(x).slice(0,300);
   const app=loadApp();
   const P=(text,def={})=>app.ctx.parseBulkResults(text,{period:'',kind:'main',type:'対象レース',ptsNote:false,...def});
   const brief=r=>r.recs.map(x=>`${x.period}/${x.race||'(名前なし)'}:`+x.results.map(y=>y.rank+y.name+(y.note?`(${y.note})`:'')).join(','));
-  const base='6月後半\n{M}メイクデビュー\nハクタイジコガネ　1着\n\n12月後半\n{M}ホープフルステークス（GⅠ）\nネネキリキツネビ\n\n1月前半\n{M}シンザン記念\nハクタイジコガネ　1着';
-  const want=['6月後半/メイクデビュー:1ハクタイジコガネ','12月後半/ホープフルステークス（GⅠ）:着順なしネネキリキツネビ','1月前半/シンザン記念:1ハクタイジコガネ'];
+  const base='6月後半\n{M}メイクデビュー\nウマ娘A　1着\n\n12月後半\n{M}ホープフルステークス（GⅠ）\nウマ娘B\n\n1月前半\n{M}シンザン記念\nウマ娘A　1着';
+  const want=['6月後半/メイクデビュー:1ウマ娘A','12月後半/ホープフルステークス（GⅠ）:着順なしウマ娘B','1月前半/シンザン記念:1ウマ娘A'];
   for(const [label,mark] of [['記号なし',''],['行頭に「・」','・'],['行頭に「■」','■']]){
     const r=P(base.replaceAll('{M}',mark));
     check(`取り込み：開催時期の行＋レース名（${label}）＋「名前　1着」`,r.errors.length===0&&JSON.stringify(brief(r))===JSON.stringify(want),`エラー ${short(r.errors)} / 読み取り ${short(brief(r))}`);
-    check(`取り込み：着順の無い名前は「着順なし」で記録し、確認の画面で知らせる（${label}）`,r.warns.length===1&&r.warns[0].includes('ネネキリキツネビ')&&r.warns[0].includes('着順なし'),short(r.warns));
+    check(`取り込み：着順の無い名前は「着順なし」で記録し、確認の画面で知らせる（${label}）`,r.warns.length===1&&r.warns[0].includes('ウマ娘B')&&r.warns[0].includes('着順なし'),short(r.warns));
   }
   const cases=[
     ['【開催時期】の下の記号の無いレース名','【第2ターン】\n有馬記念\nA　1着\nB　2着\nC',{},['第2ターン/有馬記念:1A,2B,着順なしC']],
@@ -178,19 +178,19 @@ const short=x=>JSON.stringify(x).slice(0,300);
   // どのレースの結果か分からない行は、■の付け方を知らせる
   {const r=P('A　1着',{period:'第1ターン'});check('取り込み：レース名の無い「名前　1着」はエラーで、■の付け方を知らせる',r.errors.length===1&&r.errors[0].includes('■')&&!r.recs.length,short(r))}
   // レース名と参加者名が1行にあるときは、別の行に分けるよう知らせる（12/20 追加）
-  {const r=P('12月後半\nホープフルステークス　ハクタイジコガネ　1着\nネネキリキツネビ　2着');check('取り込み：レース名と参加者名が1行にあるとエラーで「別の行に分けて」と知らせる',r.errors.length===1&&r.errors[0].includes('別の行に分けて')&&!r.recs.length,short(r))}
+  {const r=P('12月後半\nホープフルステークス　ウマ娘A　1着\nウマ娘B　2着');check('取り込み：レース名と参加者名が1行にあるとエラーで「別の行に分けて」と知らせる',r.errors.length===1&&r.errors[0].includes('別の行に分けて')&&!r.recs.length,short(r))}
   {const r=P('A　1着',{period:'第1ターン'});check('取り込み：どのレースか分からない行のエラーにも「別の行に分けて」',r.errors[0]?.includes('別の行に分けて'),short(r.errors))}
   // 開催時期が分からないレースは、エラー1件だけ（下の行まで重ねてエラーにしない）
   {const r=P('メイクデビュー\nA　1着\nB　2着');check('取り込み：開催時期の分からないレースはエラー1件',r.errors.length===1&&r.errors[0].includes('12月後半'),short(r.errors))}
   // 「着順なし」の記録も、戦績出力から貼り戻すと同じに戻る
   {
-    app.run(`db.records=[{id:'a',period:'12月後半',race:'ホープフルステークス（GⅠ）',type:'対象レース',kind:'main',results:[{rank:'1',name:'A',note:''},{rank:'着順なし',name:'ネネキリキツネビ',note:''}]}];db.periods=['12月後半'];`);
+    app.run(`db.records=[{id:'a',period:'12月後半',race:'ホープフルステークス（GⅠ）',type:'対象レース',kind:'main',results:[{rank:'1',name:'A',note:''},{rank:'着順なし',name:'ウマ娘B',note:''}]}];db.periods=['12月後半'];`);
     const el=id=>app.ctx.document.getElementById(id);
     el('outPeriod').value='__all';el('outKind').value='__all';
     for(const per of ['1','3']){
       el('outPerLine').value=per;el('outNote').checked=true;el('outTypeHead').checked=true;el('outKindHead').checked=true;el('outSortPeriod').checked=true;
       const r=P(app.run('buildText()'));
-      check(`戦績出力→貼り戻し：着順なし（1行に${per}人）`,r.errors.length===0&&JSON.stringify(brief(r))===JSON.stringify(['12月後半/ホープフルステークス（GⅠ）:1A,着順なしネネキリキツネビ']),`${short(r.errors)} ${short(brief(r))}`);
+      check(`戦績出力→貼り戻し：着順なし（1行に${per}人）`,r.errors.length===0&&JSON.stringify(brief(r))===JSON.stringify(['12月後半/ホープフルステークス（GⅠ）:1A,着順なしウマ娘B']),`${short(r.errors)} ${short(brief(r))}`);
     }
   }
 }
@@ -201,32 +201,32 @@ const short=x=>JSON.stringify(x).slice(0,300);
   const el=id=>app.ctx.document.getElementById(id);
   const P=(text,def={})=>app.ctx.parseBulkResults(text,{period:'',kind:'pre',type:'対象レース',ptsNote:false,records:app.run('db.records'),...def});
   const brief=r=>r.recs.map(x=>`${x.period}/${x.race}:`+x.results.map(y=>y.rank+y.name).join(','));
-  const first='◆プレ・オープニング\n6月後半\n・メイクデビュー\nハクタイジコガネ　1着\n\n12月後半\n・ホープフルステークス（GⅠ）\nネネキリキツネビ\n\n1月前半\n・シンザン記念\nハクタイジコガネ　1着';
-  const later=first+'\nホープフルステークス\n1着　ライバルウマ娘B\n2着　ライバルウマ娘A\n3着　ネネキリキツネビ';
+  const first='◆プレ・オープニング\n6月後半\n・メイクデビュー\nウマ娘A　1着\n\n12月後半\n・ホープフルステークス（GⅠ）\nウマ娘B\n\n1月前半\n・シンザン記念\nウマ娘A　1着';
+  const later=first+'\nホープフルステークス\n1着　ライバルウマ娘B\n2着　ライバルウマ娘A\n3着　ウマ娘B';
   // まだ記録が無いとき：同じテキストの中のホープフルステークス（GⅠ）（12月後半）としてまとめて読む
   {const r=P(later);const got=brief(r);
-   check('取り込み：空行なしで続けたレース名を、新しいレースとして読む（名前にしない）',r.errors.length===0&&JSON.stringify(got)===JSON.stringify(['6月後半/メイクデビュー:1ハクタイジコガネ','12月後半/ホープフルステークス（GⅠ）:着順なしネネキリキツネビ','1月前半/シンザン記念:1ハクタイジコガネ','12月後半/ホープフルステークス（GⅠ）:1ライバルウマ娘B,2ライバルウマ娘A,3ネネキリキツネビ']),`${short(r.errors)} ${short(got)}`);
+   check('取り込み：空行なしで続けたレース名を、新しいレースとして読む（名前にしない）',r.errors.length===0&&JSON.stringify(got)===JSON.stringify(['6月後半/メイクデビュー:1ウマ娘A','12月後半/ホープフルステークス（GⅠ）:着順なしウマ娘B','1月前半/シンザン記念:1ウマ娘A','12月後半/ホープフルステークス（GⅠ）:1ライバルウマ娘B,2ライバルウマ娘A,3ウマ娘B']),`${short(r.errors)} ${short(got)}`);
    check('取り込み：続けたレース名と開催時期の読み替えを、確認の画面で知らせる',r.warns.some(w=>w.includes('新しいレース名として読みます'))&&r.warns.some(w=>w.includes('12月後半／ホープフルステークス（GⅠ）')),short(r.warns))}
   // 1回目を取り込み、2回目を「着順を足す・直す」で取り込むと、ホープフルステークスに着順が入り、シンザン記念は1人のまま
   el('bulkText').value=first;el('bulkPeriod').value='';el('bulkKind').value='pre';el('bulkType').value='対象レース';el('bulkDup').value='skip';
   el('bulkPreview').onclick();el('bulkImport').onclick();
   check('足す：1回目の取り込みで3レース',app.run('db.records.length')===3,short(app.run('db.records')));
   // 開催時期を書かずにレース名だけ貼っても、すでにある記録から開催時期を探す
-  {const r=P('ホープフルステークス\n1着　ライバルウマ娘B\n2着　ライバルウマ娘A\n3着　ネネキリキツネビ');
-   check('取り込み：開催時期の無いレースは、すでにある同じレース名の記録の開催時期とレース名にそろえる',r.errors.length===0&&JSON.stringify(brief(r))===JSON.stringify(['12月後半/ホープフルステークス（GⅠ）:1ライバルウマ娘B,2ライバルウマ娘A,3ネネキリキツネビ']),`${short(r.errors)} ${short(brief(r))}`)}
+  {const r=P('ホープフルステークス\n1着　ライバルウマ娘B\n2着　ライバルウマ娘A\n3着　ウマ娘B');
+   check('取り込み：開催時期の無いレースは、すでにある同じレース名の記録の開催時期とレース名にそろえる',r.errors.length===0&&JSON.stringify(brief(r))===JSON.stringify(['12月後半/ホープフルステークス（GⅠ）:1ライバルウマ娘B,2ライバルウマ娘A,3ウマ娘B']),`${short(r.errors)} ${short(brief(r))}`)}
   el('bulkText').value=later;el('bulkDup').value='skip';el('bulkPreview').onclick();
   check('足す：「取り込まない」のままだと、「着順を足す・直す」にするよう知らせる',el('bulkResult').innerHTML.includes('「着順を足す・直す」にして'),short(el('bulkResult').innerHTML));
   el('bulkDup').value='merge';el('bulkPreview').onclick();
-  check('足す：確認の画面に、直す人・足す人が出る',el('bulkResult').innerHTML.includes('着順を直す：ネネキリキツネビ')&&el('bulkResult').innerHTML.includes('足す：ライバルウマ娘B、ライバルウマ娘A'),short(el('bulkResult').innerHTML));
+  check('足す：確認の画面に、直す人・足す人が出る',el('bulkResult').innerHTML.includes('着順を直す：ウマ娘B')&&el('bulkResult').innerHTML.includes('足す：ライバルウマ娘B、ライバルウマ娘A'),short(el('bulkResult').innerHTML));
   el('bulkImport').onclick();
   const recs=app.run('db.records');
   const hope=recs.find(x=>x.race==='ホープフルステークス（GⅠ）'),shin=recs.find(x=>x.race==='シンザン記念');
-  check('足す：ホープフルステークスの着順が入り、ライバルウマ娘が足される',recs.length===3&&JSON.stringify(app.ctx.sortedResults(hope.results).map(y=>y.rank+y.name))===JSON.stringify(['1ライバルウマ娘B','2ライバルウマ娘A','3ネネキリキツネビ']),short(hope));
-  check('足す：シンザン記念は1人のまま',shin.results.length===1&&shin.results[0].name==='ハクタイジコガネ',short(shin));
+  check('足す：ホープフルステークスの着順が入り、ライバルウマ娘が足される',recs.length===3&&JSON.stringify(app.ctx.sortedResults(hope.results).map(y=>y.rank+y.name))===JSON.stringify(['1ライバルウマ娘B','2ライバルウマ娘A','3ウマ娘B']),short(hope));
+  check('足す：シンザン記念は1人のまま',shin.results.length===1&&shin.results[0].name==='ウマ娘A',short(shin));
   // もう一度同じものを取り込んでも変わらない。「着順なし」で、入っている着順を消さない
   el('bulkText').value=later;el('bulkPreview').onclick();el('bulkImport').onclick();
   const hope2=app.run('db.records').find(x=>x.race==='ホープフルステークス（GⅠ）');
-  check('足す：同じものをもう一度取り込んでも変わらない（「着順なし」で着順を消さない）',hope2.results.length===3&&hope2.results.find(y=>y.name==='ネネキリキツネビ').rank==='3',short(hope2));
+  check('足す：同じものをもう一度取り込んでも変わらない（「着順なし」で着順を消さない）',hope2.results.length===3&&hope2.results.find(y=>y.name==='ウマ娘B').rank==='3',short(hope2));
   // 取り消すと、足す前に戻る
   el('bulkUndo').onclick();
   check('足す：取り消すと、ひとつ前の取り込みのあとに戻る',app.run('db.records').find(x=>x.race==='ホープフルステークス（GⅠ）').results.length===3,short(app.run('db.records')));
@@ -263,14 +263,14 @@ const short=x=>JSON.stringify(x).slice(0,300);
   const app=loadApp();
   const el=id=>app.ctx.document.getElementById(id);
   let tab='';app.ctx.showTab=n=>{tab=n};
-  app.run(`db.records=[{id:'s',period:'1月前半',race:'シンザン記念',type:'対象レース',kind:'pre',results:[{rank:'1',name:'ハクタイジコガネ',note:''},{rank:'1',name:'ライバルウマ娘B',note:''},{rank:'2',name:'ライバルウマ娘A',note:''}]}];db.periods=['1月前半'];`);
+  app.run(`db.records=[{id:'s',period:'1月前半',race:'シンザン記念',type:'対象レース',kind:'pre',results:[{rank:'1',name:'ウマ娘A',note:''},{rank:'1',name:'ライバルウマ娘B',note:''},{rank:'2',name:'ライバルウマ娘A',note:''}]}];db.periods=['1月前半'];`);
   el('recList')._on.click({target:{dataset:{edit:'s'}}});
-  // ハクタイジコガネ以外の行を消して保存
-  app.run(`rowsData=rowsData.filter(r=>r.name==='ハクタイジコガネ')`);
+  // ウマ娘A以外の行を消して保存
+  app.run(`rowsData=rowsData.filter(r=>r.name==='ウマ娘A')`);
   el('saveRec').onclick();
   const rec=app.run('db.records[0]');
-  check('編集の保存：記録が1人になる',rec.results.length===1&&rec.results[0].name==='ハクタイジコガネ',short(rec));
-  check('編集の保存：何を保存したかと「1人です」を知らせる',el('listStatus').textContent.includes('「1月前半／シンザン記念」を保存しました')&&el('listStatus').textContent.includes('着順に入っているのは1人です（1着　ハクタイジコガネ）')&&el('listStatus').textContent.includes('編集前は3人'),el('listStatus').textContent);
+  check('編集の保存：記録が1人になる',rec.results.length===1&&rec.results[0].name==='ウマ娘A',short(rec));
+  check('編集の保存：何を保存したかと「1人です」を知らせる',el('listStatus').textContent.includes('「1月前半／シンザン記念」を保存しました')&&el('listStatus').textContent.includes('着順に入っているのは1人です（1着　ウマ娘A）')&&el('listStatus').textContent.includes('編集前は3人'),el('listStatus').textContent);
   check('編集の保存：記録一覧に戻る',tab==='list',tab);
   // 保存したあとの空の入力欄で「保存」を押しても、赤いエラーにしない
   el('saveRec').onclick();
@@ -289,9 +289,9 @@ const short=x=>JSON.stringify(x).slice(0,300);
   const P=(text,def={})=>app.ctx.parseBulkResults(text,{period:'',kind:'pre',type:'対象レース',ptsNote:false,records:app.run('db.records'),...def});
   const brief=r=>r.recs.map(x=>`${x.kind}:${x.period}/${x.race}:${x.results.map(y=>y.rank+y.name).join(',')}`);
   const tpl='●クラシック期\n11月後半　ジャパンカップ　1着\n12月前半　\n12月後半　有マ記念　4着\n●シニア期\n１月前半　\n１月後半　ペガサスワールドカップターフ　1着';
-  {const r=P('【出走者】ソロステージ\n'+tpl);
+  {const r=P('【出走者】ウマ娘A\n'+tpl);
    check('テンプレート：エラーなしで読める',r.errors.length===0,short(r.errors));
-   check('テンプレート：期の名前を付けた開催時期・レース名・着順・名前で3レース（お休みの行は記録しない）',JSON.stringify(brief(r))===JSON.stringify(['pre:クラシック11月後半/ジャパンカップ:1ソロステージ','pre:クラシック12月後半/有マ記念:4ソロステージ','pre:シニア1月後半/ペガサスワールドカップターフ:1ソロステージ']),short(brief(r)));
+   check('テンプレート：期の名前を付けた開催時期・レース名・着順・名前で3レース（お休みの行は記録しない）',JSON.stringify(brief(r))===JSON.stringify(['pre:クラシック11月後半/ジャパンカップ:1ウマ娘A','pre:クラシック12月後半/有マ記念:4ウマ娘A','pre:シニア1月後半/ペガサスワールドカップターフ:1ウマ娘A']),short(brief(r)));
    check('テンプレート：種類でプレ・オープニングを選ぶと、プレ・オープニングとして記録する',r.recs.every(x=>x.kind==='pre'),short(r.recs.map(x=>x.kind)));}
   {const r=P(tpl);
    check('テンプレート：【出走者】が無いときは、名前を確認の画面で入れる印が付く',r.errors.length===0&&r.recs.length===3&&r.recs.every(x=>x.needsRunner&&x.results[0].name===''),short(r.recs));}
@@ -306,13 +306,13 @@ const short=x=>JSON.stringify(x).slice(0,300);
    check('テンプレート：着順の無い予定の行は「着順なし」で記録する',r.errors.length===0&&JSON.stringify(brief(r))===JSON.stringify(['pre:クラシック11月後半/ジャパンカップ:着順なしサンプルA','pre:クラシック12月後半/有マ記念:着順なしサンプルA']),short([r.errors,brief(r)]));
    check('テンプレート：着順が決まったら更新できることを、確認の画面で知らせる',r.warns.some(w=>w.includes('着順を足す・直す')),short(r.warns));}
   // 「時期　レース名」のすぐ下に「名前　1着」が続くときは、今までのメモと同じく、レースの見出しとして読む
-  {const r=P('12月後半　有マ記念\nハクタイジコガネ　1着\nネネキリキツネビ　2着',{kind:'main'});
-   check('テンプレート：「時期　レース名」の下に着順の行が続くときは、レースの見出しとして読む',r.errors.length===0&&JSON.stringify(brief(r))===JSON.stringify(['main:12月後半/有マ記念:1ハクタイジコガネ,2ネネキリキツネビ']),short([r.errors,brief(r)]));}
+  {const r=P('12月後半　有マ記念\nウマ娘A　1着\nウマ娘B　2着',{kind:'main'});
+   check('テンプレート：「時期　レース名」の下に着順の行が続くときは、レースの見出しとして読む',r.errors.length===0&&JSON.stringify(brief(r))===JSON.stringify(['main:12月後半/有マ記念:1ウマ娘A,2ウマ娘B']),short([r.errors,brief(r)]));}
   {const r=P('【出走者】サンプルA\n11月後半　ジャパンカップ（GⅠ）出走\n12月後半　有マ記念（GⅠ）　2着（ハナ差）');
    check('テンプレート：レース名の（GⅠ）はレース名のまま、着順のあとのカッコは備考',JSON.stringify(r.recs.map(x=>[x.race,x.results[0].rank,x.results[0].note]))===JSON.stringify([['ジャパンカップ（GⅠ）','着順なし',''],['有マ記念（GⅠ）','2','ハナ差']]),short(r.recs));}
   // 今までの形はそのまま（開催時期の行の下にレース名と「名前　1着」）
-  {const r=P('12月後半\nホープフルステークス\nハクタイジコガネ　1着',{kind:'main'});
-   check('テンプレート：今までの「開催時期／レース名／名前　着順」の形は変わらない',JSON.stringify(brief(r))===JSON.stringify(['main:12月後半/ホープフルステークス:1ハクタイジコガネ']),short(brief(r)));}
+  {const r=P('12月後半\nホープフルステークス\nウマ娘A　1着',{kind:'main'});
+   check('テンプレート：今までの「開催時期／レース名／名前　着順」の形は変わらない',JSON.stringify(brief(r))===JSON.stringify(['main:12月後半/ホープフルステークス:1ウマ娘A']),short(brief(r)));}
   // 確認の画面で名前を入れて取り込む
   const parts=new Map();const part=sel=>{if(!parts.has(sel))parts.set(sel,{...app.ctx.document.createElement('x'),dataset:{}});return parts.get(sel)};
   app.ctx.document.querySelector=sel=>part(sel);
@@ -321,19 +321,19 @@ const short=x=>JSON.stringify(x).slice(0,300);
   check('テンプレート：確認の画面に出走者の名前の入力欄が1つ出る',el('bulkImport').disabled===false&&el('bulkResult').innerHTML.includes('data-bulkrunner="0"')&&!el('bulkResult').innerHTML.includes('data-bulkrunner="1"'),short(el('bulkResult').innerHTML));
   el('bulkImport').onclick();
   check('テンプレート：名前が空のままだと取り込まない',app.run('db.records.length')===0,short(app.run('db.records')));
-  part('[data-bulkrunner="0"]').value='ソロステージ';
+  part('[data-bulkrunner="0"]').value='ウマ娘A';
   el('bulkImport').onclick();
   const recs=app.run('db.records');
-  check('テンプレート：入れた名前で、プレ・オープニングの記録として取り込む',recs.length===3&&recs.every(x=>x.kind==='pre'&&x.results.length===1&&x.results[0].name==='ソロステージ')&&recs[0].period==='クラシック11月後半',short(recs));
+  check('テンプレート：入れた名前で、プレ・オープニングの記録として取り込む',recs.length===3&&recs.every(x=>x.kind==='pre'&&x.results.length===1&&x.results[0].name==='ウマ娘A')&&recs[0].period==='クラシック11月後半',short(recs));
   check('テンプレート：保存データの区分は対象レースなどのまま（「プレ・オープニング」を保存しない）',recs.every(x=>x.type==='対象レース'),short(recs.map(x=>x.type)));
   // 2人目を「着順を足す・直す」で取り込むと、同じレースに着順が足される
   el('bulkText').value='【出走者】サンプルB\n●クラシック期\n11月後半　ジャパンカップ　2着';el('bulkPreview').onclick();el('bulkImport').onclick();
   const jc=app.run('db.records').find(x=>x.race==='ジャパンカップ');
-  check('テンプレート：2人目は同じレースの記録に足される',app.run('db.records.length')===3&&jc.results.map(x=>x.rank+x.name).join(',')==='1ソロステージ,2サンプルB',short(jc));
+  check('テンプレート：2人目は同じレースの記録に足される',app.run('db.records.length')===3&&jc.results.map(x=>x.rank+x.name).join(',')==='1ウマ娘A,2サンプルB',short(jc));
   el('bulkText').value='【出走者】サンプルC\n●シニア期\n1月後半　ペガサスワールドカップターフ出走';el('bulkPreview').onclick();el('bulkImport').onclick();
   el('bulkText').value='【出走者】サンプルC\n●シニア期\n1月後半　ペガサスワールドカップターフ　3着';el('bulkPreview').onclick();el('bulkImport').onclick();
   const pw=app.run('db.records').find(x=>x.race==='ペガサスワールドカップターフ');
-  check('テンプレート：予定（着順なし）を取り込んだあと、着順を書いて取り込むと着順が入る',pw.results.map(x=>x.rank+x.name).join(',')==='1ソロステージ,3サンプルC',short(pw));
+  check('テンプレート：予定（着順なし）を取り込んだあと、着順を書いて取り込むと着順が入る',pw.results.map(x=>x.rank+x.name).join(',')==='1ウマ娘A,3サンプルC',short(pw));
 }
 
 // ---- 3i. プレ・オープニングのテンプレート：レースではない予定の行・漢数字の着順・「出走」・「〜の足取り」（12/21 追加） ----
@@ -342,14 +342,14 @@ const short=x=>JSON.stringify(x).slice(0,300);
   const el=id=>app.ctx.document.getElementById(id);
   const P=(text,def={})=>app.ctx.parseBulkResults(text,{period:'',kind:'pre',type:'対象レース',ptsNote:false,records:app.run('db.records'),...def});
   const brief=r=>r.recs.map(x=>`${x.period}/${x.race}:${x.results.map(y=>y.rank+y.name).join(',')}`);
-  const a='サンコウニシテネちゃんの足取り\n7月後半　　ねんね\n11月前半　アルテミスＳ　八着\n11月後半　休暇中に暴食。激太り\n12月前半　必死でトレーニング\n12月後半　ホープフルＳ　\n１月後半　休養を経て絶好調！';
-  const b='ジャックラパットの足取り\nジュニア期\n6月後半　メイクデビューを勝ち上がれて何よりじゃ\n7月前半　夏は暑いから無理はしたくないのう\n8月前半　フクロウカフェに行きたいのう\n9月後半　芙蓉ステークス出走　1着\n10月前半　走ったからお休みじゃ\n10月後半　重賞に出ようかの\n11月後半　京都ジュニアステークス出走　1着\n12月前半　じいわんに向け特訓じゃ\n12月後半　ホープフルS出走　2着\nクラシック期\n1月前半　冬休みじゃが誰か一緒に過ごす相手がいればいいのう\n1月後半　若駒ステークス出走　1着\n2月前半　皐月賞は中山開催ではないのかの？';
+  const a='ウマ娘Aちゃんの足取り\n7月後半　　ねんね\n11月前半　アルテミスＳ　八着\n11月後半　休暇中に暴食。激太り\n12月前半　必死でトレーニング\n12月後半　ホープフルＳ　\n１月後半　休養を経て絶好調！';
+  const b='ウマ娘Bの足取り\nジュニア期\n6月後半　メイクデビューを勝ち上がれて何よりじゃ\n7月前半　夏は暑いから無理はしたくないのう\n8月前半　フクロウカフェに行きたいのう\n9月後半　芙蓉ステークス出走　1着\n10月前半　走ったからお休みじゃ\n10月後半　重賞に出ようかの\n11月後半　京都ジュニアステークス出走　1着\n12月前半　じいわんに向け特訓じゃ\n12月後半　ホープフルS出走　2着\nクラシック期\n1月前半　冬休みじゃが誰か一緒に過ごす相手がいればいいのう\n1月後半　若駒ステークス出走　1着\n2月前半　皐月賞は中山開催ではないのかの？';
   {const r=P(a);
    check('足取り：エラーなしで読める',r.errors.length===0,short(r.errors));
    check('足取り：着順か「出走」のある行だけをレースにする（漢数字の着順も読む）',JSON.stringify(brief(r))===JSON.stringify(['11月前半/アルテミスＳ:8']),short(brief(r)));
    check('足取り：読み飛ばした行は一覧で返す（「ホープフルＳ」のような着順も「出走」も無い行も）',JSON.stringify(r.skipped.map(x=>x.period+'/'+x.race))===JSON.stringify(['7月後半/ねんね','11月後半/休暇中に暴食。激太り','12月前半/必死でトレーニング','12月後半/ホープフルＳ','1月後半/休養を経て絶好調！']),short(r.skipped));
    check('足取り：読み飛ばしたことを確認の画面で知らせる',r.warns.some(w=>w.includes('読み飛ばしました')&&w.includes('5行')),short(r.warns));
-   check('足取り：「〜ちゃんの足取り」から出走者の名前の候補を読む',JSON.stringify(r.runnerGroups)===JSON.stringify([{line:1,hint:'サンコウニシテネ'}]),short(r.runnerGroups));}
+   check('足取り：「〜ちゃんの足取り」から出走者の名前の候補を読む',JSON.stringify(r.runnerGroups)===JSON.stringify([{line:1,hint:'ウマ娘A'}]),short(r.runnerGroups));}
   {const r=P(b);
    check('足取り：「出走」を外したレース名・期の見出し（「ジュニア期」）で4レース',r.errors.length===0&&JSON.stringify(brief(r))===JSON.stringify(['ジュニア9月後半/芙蓉ステークス:1','ジュニア11月後半/京都ジュニアステークス:1','ジュニア12月後半/ホープフルS:2','クラシック1月後半/若駒ステークス:1']),short([r.errors,brief(r)]));
    check('足取り：レースの言葉を含む文（「メイクデビューを〜」「皐月賞は〜」）はレースにしない',r.skipped.some(x=>x.race==='メイクデビューを勝ち上がれて何よりじゃ')&&r.skipped.some(x=>x.race==='皐月賞は中山開催ではないのかの？'),short(r.skipped));}
@@ -361,18 +361,18 @@ const short=x=>JSON.stringify(x).slice(0,300);
   el('bulkText').value=a+'\n\n'+b;el('bulkPeriod').value='';el('bulkKind').value='pre';el('bulkType').value='対象レース';el('bulkDup').value='merge';
   el('bulkPreview').onclick();
   const h=el('bulkResult').innerHTML;
-  check('足取り：人ごとに名前の欄が出て、名前の候補が入っている',h.includes('data-bulkrunner="0"')&&h.includes('data-bulkrunner="1"')&&h.includes('value="サンコウニシテネ"')&&h.includes('value="ジャックラパット"'),short(h));
-  part('[data-bulkrunner="0"]').value='サンコウニシテネ';part('[data-bulkrunner="1"]').value='';
+  check('足取り：人ごとに名前の欄が出て、名前の候補が入っている',h.includes('data-bulkrunner="0"')&&h.includes('data-bulkrunner="1"')&&h.includes('value="ウマ娘A"')&&h.includes('value="ウマ娘B"'),short(h));
+  part('[data-bulkrunner="0"]').value='ウマ娘A';part('[data-bulkrunner="1"]').value='';
   el('bulkImport').onclick();
   check('足取り：名前が1人でも空なら取り込まない',app.run('db.records.length')===0,short(app.run('db.records')));
-  part('[data-bulkrunner="1"]').value='ジャックラパット';
+  part('[data-bulkrunner="1"]').value='ウマ娘B';
   // 読み飛ばした「ホープフルＳ」にチェックを入れて取り込む
   const hk=P(a+'\n\n'+b).skipped.findIndex(x=>x.race==='ホープフルＳ');
   check('足取り：確認の画面に、読み飛ばした行のチェック欄が出る（最初はチェックなし）',hk>=0&&h.includes(`data-bulkskip="${hk}"`)&&!/data-bulkskip="[0-9]+"[^>]*checked/.test(h),short(h));
   part(`[data-bulkskip="${hk}"]`).checked=true;
   el('bulkImport').onclick();
   const recs=app.run('db.records');const hope=recs.filter(x=>/ホープフル/.test(x.race));
-  check('足取り：それぞれの名前で取り込む（チェックした「ホープフルＳ」は着順なしで入る）',recs.length===6&&recs.find(x=>x.race==='ホープフルＳ').results[0].rank==='着順なし'&&recs.find(x=>x.race==='ホープフルＳ').results[0].name==='サンコウニシテネ'&&recs.find(x=>x.race==='アルテミスＳ').results[0].name==='サンコウニシテネ'&&recs.find(x=>x.race==='若駒ステークス').results[0].name==='ジャックラパット',short(recs));
+  check('足取り：それぞれの名前で取り込む（チェックした「ホープフルＳ」は着順なしで入る）',recs.length===6&&recs.find(x=>x.race==='ホープフルＳ').results[0].rank==='着順なし'&&recs.find(x=>x.race==='ホープフルＳ').results[0].name==='ウマ娘A'&&recs.find(x=>x.race==='アルテミスＳ').results[0].name==='ウマ娘A'&&recs.find(x=>x.race==='若駒ステークス').results[0].name==='ウマ娘B',short(recs));
   check('足取り：保存データに、名前を決めるための印を残さない',recs.every(x=>x.results.every(y=>Object.keys(y).join()==='rank,name,note')),short(recs.map(x=>x.results)));
   check('足取り：開催時期の違うホープフルは別の記録',hope.length===2,short(hope));
   // 読み飛ばした行しか無いときも、チェックを入れれば取り込める
@@ -521,8 +521,8 @@ const short=x=>JSON.stringify(x).slice(0,300);
   const app=loadApp();
   const P=(t,def={})=>app.ctx.parseBulkResults(t,{records:[],periods:[],period:'',kind:'main',type:'対象レース',ptsNote:false,...def});
   const brief=r=>r.recs.map(x=>`${x.period}/${x.race}:${x.results.map(y=>y.rank+y.name).join(',')}`);
-  {const r=P('4月前半　皐月賞\n🥇1着: タイコウスルヨ - 総合 20pt\n🥈2着: マケルキシナイ - 総合 18pt',{period:'第5ターン'});
-   check('「時期　レース名」の下にメダル付きの着順の行が続くときは、レースの見出しとして読む',JSON.stringify(brief(r))===JSON.stringify(['4月前半/皐月賞:1タイコウスルヨ,2マケルキシナイ'])&&r.skipped.length===0&&r.errors.length===0,short([brief(r),r.skipped,r.errors]));}
+  {const r=P('4月前半　皐月賞\n🥇1着: ウマ娘B - 総合 20pt\n🥈2着: ウマ娘C - 総合 18pt',{period:'第5ターン'});
+   check('「時期　レース名」の下にメダル付きの着順の行が続くときは、レースの見出しとして読む',JSON.stringify(brief(r))===JSON.stringify(['4月前半/皐月賞:1ウマ娘B,2ウマ娘C'])&&r.skipped.length===0&&r.errors.length===0,short([brief(r),r.skipped,r.errors]));}
   {const r=P('【出走者】A\n11月後半　ジャパンカップ　降着\n12月後半　有マ記念　1着');
    check('テンプレート：「降着」は「降着」のまま読む',JSON.stringify(brief(r))===JSON.stringify(['11月後半/ジャパンカップ:降着A','12月後半/有マ記念:1A']),short(brief(r)));}
   const rk=v=>app.run(`skipRankOf(${JSON.stringify(v)})`);
@@ -571,9 +571,9 @@ const short=x=>JSON.stringify(x).slice(0,300);
 {
   const app=loadApp();
   app.run(`db.records=[
-    {id:'a',period:'ジュニア6月後半',race:'アルテミスS',type:'対象レース',kind:'pre',results:[{rank:'1',name:'サンコウニシテネ',note:'逃げ切り（大差）'},{rank:'2',name:'タイコウスルヨ',note:''},{rank:'競走中止',name:'マケルキシナイ',note:''}]},
-    {id:'b',period:'第1ターン',race:'皐月賞',type:'対象外レース',kind:'main',results:[{rank:'1',name:'ソラ',note:''},{rank:'2',name:'ヒカリ',note:'15pt'},{rank:'3',name:'ミライ',note:''},{rank:'4',name:'カゼ',note:''},{rank:'5',name:'ツキ',note:''}]},
-    {id:'c',period:'第1ターン',race:'凱旋門賞',type:'海外レース',kind:'main',results:[{rank:'1',name:'ホシ',note:''}]}];
+    {id:'a',period:'ジュニア6月後半',race:'アルテミスS',type:'対象レース',kind:'pre',results:[{rank:'1',name:'ウマ娘A',note:'逃げ切り（大差）'},{rank:'2',name:'ウマ娘B',note:''},{rank:'競走中止',name:'ウマ娘C',note:''}]},
+    {id:'b',period:'第1ターン',race:'皐月賞',type:'対象外レース',kind:'main',results:[{rank:'1',name:'ウマ娘G',note:''},{rank:'2',name:'ウマ娘H',note:'15pt'},{rank:'3',name:'ウマ娘I',note:''},{rank:'4',name:'ウマ娘J',note:''},{rank:'5',name:'ウマ娘L',note:''}]},
+    {id:'c',period:'第1ターン',race:'凱旋門賞',type:'海外レース',kind:'main',results:[{rank:'1',name:'ウマ娘K',note:''}]}];
     db.periods=['ジュニア6月後半','第1ターン'];`);
   const el=id=>app.ctx.document.getElementById(id);
   el('outPeriod').value='__all';el('outKind').value='__all';
@@ -704,13 +704,12 @@ const short=x=>JSON.stringify(x).slice(0,300);
 
 // ---- 入力例の名前 ----
 {
-  const names=['サンコウニシテネ','タイコウスルヨ','マケルキシナイ','プリティタレット','マウニャア','アリュシアクレスト','ティアーズティアラ','ハクタイジコガネ','ネネキリキツネビ'];
-  const left=names.filter(n=>html.includes(n));
-  check('入力例：個人のウマ娘名を使わない（「ウマ娘A」などにする）',!left.length,short(left));
   // 画面に出している書き方の例（形1〜4）が、そのまま読めること（「←」の説明は外す）
   const app=loadApp();
   const samples=[...html.slice(html.indexOf('id="secBulk"'),html.indexOf('id="bulkSampleThread"')).matchAll(/<pre class="sample">([\s\S]*?)<\/pre>/g)].map(m=>m[1].replace(/[ 　]*←.*$/gm,''));
   const got=samples.map(t=>{const r=app.run(`parseBulkResults(${JSON.stringify(t)},{period:'第1ターン',kind:'main',type:'対象レース'})`);return {errors:r.errors,recs:r.recs.map(x=>[x.race,...x.results.map(y=>y.rank+':'+y.name)])}});
+  const parsed=[...samples,app.run('BULK_SAMPLE'),app.run('BULK_SAMPLE_THREAD')].flatMap(t=>app.run(`parseBulkResults(${JSON.stringify(t)},{period:'第1ターン',kind:'main',type:'対象レース'})`).recs.flatMap(x=>x.results.map(y=>y.name)));
+  check('入力例：個人のウマ娘名を使わない（「ウマ娘A」などにする）',parsed.length>0&&parsed.every(n=>/^(海外)?ウマ娘[A-Z]$/.test(n)),short(parsed));
   check('入力例：書き方の例がすべてエラーなく読める',samples.length===6&&got.every(g=>!g.errors.length&&g.recs.length),short(got));
 }
 
