@@ -136,47 +136,47 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <section data-tab="input" id="secBulk" class="reg-box"><details id="boxBulk">
 <summary id="sumBulk"><span><h2>まとめて取り込む</h2><span class="muted">スレやダイスツールの結果を貼り付けます</span></span></summary><div class="reg-body">
 <p class="muted">スレやダイスツールの結果を、そのまま下の欄に貼り付けて「内容を確認する」を押します。何レース分でもまとめて貼れて、取り込む前に内容を確認できます。</p>
-<p class="muted"><b>※レース名と参加者名は、別の行に分けて書くと読み込めます</b>（例：「ホープフルステークス　ハクタイジコガネ　1着」のように1行に書くと、どこまでがレース名か分からず読めません。「ホープフルステークス」の行と「ハクタイジコガネ　1着」の行に分けてください）。</p>
+<p class="muted"><b>※レース名と参加者名は、別の行に分けて書くと読み込めます</b>（例：「ホープフルステークス　ウマ娘A　1着」のように1行に書くと、どこまでがレース名か分からず読めません。「ホープフルステークス」の行と「ウマ娘A　1着」の行に分けてください）。</p>
 <details style="margin:6px 0"><summary class="muted" style="cursor:pointer"><b>貼り付けられる形（くわしく）</b></summary>
 <p class="muted" style="margin-bottom:2px"><b>貼り付けられる形1：スレに出した結果（そのまま）</b>　ダイスツールの結果も、そのまま読めます。</p>
 <pre class="sample">🏆 【モーリス・ド・ゲスト賞（海外ＧⅠ）】   ← 【】の中がレース名。「海外」が入っていれば海外レース（本編のとき）
 ---------------------
 1着: 海外ウマ娘A - 総合 23pt (Sec1: 23)
-2着: サンコウニシテネ - 総合 19pt [同着判定1D5: 3] (Sec1: 19)   ← 「1着:」「1位:」どちらでも読めます</pre>
+2着: ウマ娘A - 総合 19pt [同着判定1D5: 3] (Sec1: 19)   ← 「1着:」「1位:」どちらでも読めます</pre>
 <pre class="sample">・JBCスプリント            ← 記号の無いレース名の行も読めます（次の行が着順なら）
-1着:サンコウニシテネ
-2着:名もなきウマ娘B
+1着:ウマ娘A
+2着:ウマ娘B
 
-1. タイコウスルヨ (86)     ← 「番号. 名前 (合計)」の形も読めます
-2. マケルキシナイ (67)</pre>
-<pre class="sample">1着 プリティタレット (69) ---   ← 「着順 名前 (合計) 着差」の形も読めます。着差は記録しません
-2着 マウニャア (68) アタマ
-3着 アリュシアクレスト (66) 1/2
-3着 ティアーズティアラ (66) 同着</pre>
+1. ウマ娘A (86)     ← 「番号. 名前 (合計)」の形も読めます
+2. ウマ娘B (67)</pre>
+<pre class="sample">1着 ウマ娘A (69) ---   ← 「着順 名前 (合計) 着差」の形も読めます。着差は記録しません
+2着 ウマ娘B (68) アタマ
+3着 ウマ娘C (66) 1/2
+3着 ウマ娘D (66) 同着</pre>
 <p class="muted" style="margin:0 0 2px">・見出しが無い結果は、確認の画面でレース名を入れます。開催時期は、下の「開催時期の指定がないとき」に入れてください。</p>
 <p class="muted" style="margin:8px 0 2px"><b>貼り付けられる形2：このツールの「戦績出力」のテキストを貼り戻すとき</b></p>
 <pre class="sample">◆プレ・オープニング      ← 種類（◆プレ・オープニング／◆本編）。省略できます
 【ジュニア6月後半】       ← 開催時期
 ▼対象レース              ← レースの区分（▼対象レース／▼対象外レース／▼海外レース／▼プレ・オープニング）。省略できます
 ■アルテミスS             ← レース名
-1着　サンコウニシテネ（逃げ切り）   ← 着順　名前（備考）。備考は省略できます
-2着　タイコウスルヨ
-競走中止　マケルキシナイ    ← 着順は文字でも書けます</pre>
+1着　ウマ娘A（逃げ切り）   ← 着順　名前（備考）。備考は省略できます
+2着　ウマ娘B
+競走中止　ウマ娘C    ← 着順は文字でも書けます</pre>
 <p class="muted" style="margin:8px 0 2px"><b>貼り付けられる形3：開催時期・レース名・名前と着順を並べたメモ</b></p>
 <pre class="sample">12月後半                  ← 開催時期（「12月後半」「ジュニア級6月後半」「第1ターン」など）
 ホープフルステークス（GⅠ）  ← 開催時期のすぐ下の行がレース名。行頭の「・」「■」はあってもなくても読めます
-ハクタイジコガネ　1着       ← 「名前　1着」「1着　名前」どちらでも読めます
-ネネキリキツネビ           ← 着順の無い名前は「着順なし」で記録します（あとで編集で直せます）
+ウマ娘A　1着       ← 「名前　1着」「1着　名前」どちらでも読めます
+ウマ娘B           ← 着順の無い名前は「着順なし」で記録します（あとで編集で直せます）
 
 1月前半                   ← 空行で、次のレースに分けます
 シンザン記念
-ハクタイジコガネ　1着</pre>
+ウマ娘A　1着</pre>
 <p class="muted" style="margin:0 0 2px">・<b>レース名と参加者名は、別の行に分けて書くと読み込めます。</b>1行にまとめて書くと、どこまでがレース名か分からないため読めません。</p>
 <p class="muted" style="margin:0 0 2px">・「どのレースの結果か分かりません」と出たときは、レース名の行頭に「■」を付けると確実に読めます。距離や格（GⅠなど）は付けなくても読めます（付けたときは、レース名の一部として記録します）。</p>
 <p class="muted" style="margin:0 0 2px">・レースの間には空行を入れてください。空行を入れずに続けたときは、レース名らしい行（「◯◯ステークス」「◯◯記念」など）や、すぐ下で1着に戻る行を、新しいレース名として読み、確認の画面で知らせます。</p>
 <p class="muted" style="margin:0 0 2px">・<b>あとから着順が分かったとき：</b>同じレースの結果を「ホープフルステークス」の行と「1着　名前」の行で貼り、「同じ記録（…）がすでにあるとき」を「着順を足す・直す」にして取り込みます。同じ名前の人は新しい着順になり、いない人は足されます（「着順なし」の行で、入っている着順は消えません）。開催時期を書かなくても、すでにある同じレース名の記録を探して、その開催時期に入れます。</p>
 <p class="muted" style="margin:8px 0 2px"><b>貼り付けられる形4：戦績テンプレート（プレ・オープニング・本編）</b></p>
-<pre class="sample">【出走者】サンプルA         ← 出走者の名前（「サンプルAの足取り」の行でも読めます）。無いときは、確認の画面で入れます
+<pre class="sample">【出走者】ウマ娘A         ← 出走者の名前（「ウマ娘Aの足取り」の行でも読めます）。無いときは、確認の画面で入れます
 ●クラシック期              ← 期の見出し（ジュニア／クラシック／シニア）。下の時期が「クラシック11月後半」になります
 11月後半　ジャパンカップ　1着   ← 時期　レース名　着順 を1行で（「八着」「優勝」「：3着」「（3着）」「出走→3着」「1着　逃げ切り」「宝塚記念8着」「◆アスター賞で1着」なども読めます）
 12月前半　フクロウカフェに行きたい ← 時期だけの行や、レースではない予定（お出かけ・トレーニングなど）は読み飛ばします
@@ -208,7 +208,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <div class="two">
 <div><label for="listKind">時期の種類で絞り込む</label><select id="listKind"><option value="__all">すべて</option><option value="pre">プレ・オープニング</option><option value="main">本編</option></select></div>
 <div><label for="listPeriod">開催時期で絞り込む</label><select id="listPeriod"></select></div>
-<div><label for="listQuery">名前・レース名で探す</label><input id="listQuery" type="text" placeholder="例：サンプル、皐月賞"></div>
+<div><label for="listQuery">名前・レース名で探す</label><input id="listQuery" type="text" placeholder="例：ウマ娘A、皐月賞"></div>
 </div>
 <div class="actions"><button type="button" class="small" id="listOpenAll">すべて開く</button><button type="button" class="small" id="listCloseAll">すべて閉じる</button><span id="listCount" class="muted" style="align-self:center"></span></div>
 <div id="listStatus" class="status"></div>
@@ -359,14 +359,14 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 
 【ジュニア6月後半】
 ■アルテミスS
-1着　サンコウニシテネ
-2着　タイコウスルヨ
+1着　ウマ娘A
+2着　ウマ娘B
 
 ◆本編
 
 【第1ターン】
 ■皐月賞
-1着　サンコウニシテネ</pre>
+1着　ウマ娘A</pre>
 <p><b>ExcelやGoogleスプレッドシートに書き出す</b></p>
 <ul>
 <li>「戦績出力」タブのいちばん下にある「ExcelやGoogleスプレッドシートに書き出す」を開いて、ボタンを押します。</li>
@@ -399,7 +399,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <p>同じ開催時期・レース名の記録が、別の種類（プレ・オープニング／本編）ですでにあるときは、確認の画面で知らせます。種類がちがうと別の記録として足されるので、「種類の指定がないとき」が合っているか確かめてください（取り込みは止めません）。</p>
 <p>取り込んだ直後は、「直前の取り込みを取り消す」で元に戻せます。取り消すと、取り込んだテキストが入力欄に戻ります。「見本を入れる」で、すぐ試せます。</p>
 <p><b>あとから着順が分かったとき：</b>同じレースの結果を「ホープフルステークス」の行と「1着　名前」の行で貼り、「同じ記録（…）がすでにあるとき」を「着順を足す・直す」にして取り込みます。同じ名前の人は新しい着順になり、いない人は足されます（「着順なし」の行で、入っている着順は消えません）。開催時期を書かなくても、すでにある同じレース名の記録を探して、その開催時期に入れます。確認の画面に、着順を直す人・足す人が出ます。</p>
-<p class="muted">注意：戦績出力のテキストで備考にカッコが付く形（例：「サンプル（15pt）」）は、取り込み時に、最後のカッコの中を備考として読み取ります。名前の最後に「（NPC）」のようなカッコが付く名前は、備考として扱われます。そのような名前は、「1レースずつ手で入力する」から入れてください。</p>
+<p class="muted">注意：戦績出力のテキストで備考にカッコが付く形（例：「ウマ娘A（15pt）」）は、取り込み時に、最後のカッコの中を備考として読み取ります。名前の最後に「（NPC）」のようなカッコが付く名前は、備考として扱われます。そのような名前は、「1レースずつ手で入力する」から入れてください。</p>
 </details>
 
 <details><summary>名前の一括変更（打ち間違いを直す）</summary>
@@ -1003,31 +1003,31 @@ let bulkParsed=null,bulkBackup=null,bulkAfter=null,bulkTextBackup='';
 const BULK_SAMPLE=`◆プレ・オープニング
 【ジュニア6月後半】
 ■アルテミスS
-1着　サンコウニシテネ（逃げ切り）
-2着　タイコウスルヨ
-3着　マケルキシナイ
+1着　ウマ娘A（逃げ切り）
+2着　ウマ娘B
+3着　ウマ娘C
 
 ◆本編
 【第1ターン】
 ▼対象レース
 ■皐月賞
-1着　タイコウスルヨ
-2着　サンコウニシテネ
-競走中止　マケルキシナイ`;
+1着　ウマ娘B
+2着　ウマ娘A
+競走中止　ウマ娘C`;
 const BULK_SAMPLE_THREAD=`🏆 【モーリス・ド・ゲスト賞（海外ＧⅠ）】
 ---------------------
 1着: 海外ウマ娘A - 総合 23pt (Sec1: 23)
 2着: 海外ウマ娘B - 総合 19pt [同着判定1D5: 3] (Sec1: 19)
-3着: サンコウニシテネ - 総合 19pt [同着判定1D5: 1] (Sec1: 19)
+3着: ウマ娘A - 総合 19pt [同着判定1D5: 1] (Sec1: 19)
 
 【関屋記念（GⅢ】
 ---------------------
-1位: タイコウスルヨ - 総合 19pt (Sec1: 19)
-2位: マケルキシナイ - 総合 16pt (Sec1: 16)
+1位: ウマ娘B - 総合 19pt (Sec1: 19)
+2位: ウマ娘C - 総合 16pt (Sec1: 16)
 
-1位: サンコウニシテネ - 総合 15pt (Sec1: 15)
-2位: 名も無きウマ娘B - 総合 14pt (Sec1: 14)
-3位: 名も無きウマ娘A - 総合 11pt (Sec1: 11)`;
+1位: ウマ娘A - 総合 15pt (Sec1: 15)
+2位: ウマ娘B - 総合 14pt (Sec1: 14)
+3位: ウマ娘C - 総合 11pt (Sec1: 11)`;
 // スレの結果の見出し（🏆 【レース名（格）】 結果）からレース名と海外かどうかを取り出す
 function threadRaceTitle(line){
   let t=line.replace(/^[\s┃│]*🏆\s*/u,'').trim();
@@ -1100,7 +1100,7 @@ function normalizeDiceToolText(text){
     return raw;
   }).join('\n');
 }
-// 着順が書かれていない名前（「ネネキリキツネビ」だけの行）は、この着順で記録する（あとで編集で直せる）
+// 着順が書かれていない名前（「ウマ娘B」だけの行）は、この着順で記録する（あとで編集で直せる）
 const NO_RANK='着順なし';
 // 文字の着順（「競走中止　名前」「名前　競走中止」）として読む言葉
 const TEXT_RANKS='着順なし|競走中止|出走取消|競走除外|中止|取消|除外|失格|降着';
@@ -1190,7 +1190,7 @@ function parseBulkResults(text,def){
     const wantRace=expectRace;expectRace=false;
     // プレ・オープニングの戦績テンプレート：【出走者】の行・「●クラシック期」の見出し・「時期　レース名　着順」の1行
     if((m=line.match(/^【出走者】[\s　]*(.*)$/u))){runner=m[1].trim();stage='';group=-1;cur=null;threadCur=false;skipRows=false;return}
-    // 「サンコウニシテネちゃんの足取り」：その下のテンプレートの出走者の名前の候補（確認の画面で直せる）
+    // 「ウマ娘Aちゃんの足取り」：その下のテンプレートの出走者の名前の候補（確認の画面で直せる）
     if((m=line.match(/^(.+?)(?:ちゃん|さん|くん|君)?の(?:足取り|戦績|予定|出走予定|ローテ(?:ーション)?)[\s　]*$/u))){runner='';stage='';runnerGroups.push({line:no,hint:m[1].trim()});group=runnerGroups.length-1;cur=null;threadCur=false;skipRows=false;return}
     if((m=line.match(/^[●○◎◇★☆■・]?[\s　]*(ジュニア|クラシック|シニア)(?:級|期)?[\s　]*[:：]?$/u))){stage=m[1];cur=null;threadCur=false;skipRows=false;return}
     if((m=line.match(TPL_LINE_RE))&&!/^[0-9０-９]+\s*(?:着|位)/u.test(m[3])){
@@ -1295,7 +1295,7 @@ function parseBulkResults(text,def){
     // 記号の無いレース名：開催時期の行のすぐ下、またはレースの外（テキストの先頭・空行のあと）で、着順の行に見えない行
     if(skipRows)return;
     // 開催時期のすぐ下に着順の行がある：レース名と参加者名が1行になっているか、レース名の行が無い
-    if(wantRace&&rowLike(line)){errors.push(`${no}行目：「${line}」の、どこまでがレース名か分かりません。レース名と参加者名は、別の行に分けて書いてください（例：1行目に「ホープフルステークス」、次の行に「ハクタイジコガネ　1着」）。`);cur=null;skipRows=true;return}
+    if(wantRace&&rowLike(line)){errors.push(`${no}行目：「${line}」の、どこまでがレース名か分かりません。レース名と参加者名は、別の行に分けて書いてください（例：1行目に「ホープフルステークス」、次の行に「ウマ娘A　1着」）。`);cur=null;skipRows=true;return}
     if(wantRace||((!cur||cur.needsName)&&!rowLike(line))){
       const race=line.replace(/^[・●○◎◇★☆＊*•\-－]+[\s　]*/u,'').trim();
       if(!race){errors.push(`${no}行目：レース名が読み取れません。`);cur=null;return}
@@ -1469,7 +1469,7 @@ $('bulkPreview').onclick=()=>{
     // テンプレートの形の行は、選んだ種類で記録する。本編とプレ・オープニングを取り違えないよう、どちらとして記録するかを出す
     const tplKinds=[...new Set([...r.recs.filter(x=>x.tpl),...skippedRows].map(x=>x.kind))];
     if(tplKinds.length)html+=`<p class="warn"><b>この内容は${tplKinds.map(k=>k==='pre'?'【プレ・オープニング】':'【本編】').join('と')}の戦績として記録します。</b>本編とプレ・オープニングは同じ書き方で更新されることがあります。違っていたら、下のボタンで切り替えると、その場で確認し直します。${tplKinds.length===1?`<br><button type="button" data-bulkact="kind" data-kind="${tplKinds[0]==='pre'?'main':'pre'}" style="margin-top:6px">${tplKinds[0]==='pre'?'【本編】':'【プレ・オープニング】'}に切り替えて確認し直す</button>`:''}</p>`;
-    if(runnerGs.length)html+=`<p class="warn"><b>出走者の名前が書かれていないテンプレートがあります。下の欄の名前を確かめてから取り込んでください（「〜の足取り」の行から読んだ名前は、最初から入っています。テンプレートの上に「【出走者】名前」の行を書くと、入れなくてもよくなります）。</b></p>`+runnerGs.map(g=>{const rg=r.runnerGroups[g]||{line:0,hint:''};return `<div style="margin:6px 0"><label for="bulkRunner${g}">出走者の名前（${rg.line}行目からのテンプレート）</label><input id="bulkRunner${g}" data-bulkrunner="${g}" type="text" value="${esc(rg.hint)}" placeholder="例：サンプルA"></div>`}).join('');
+    if(runnerGs.length)html+=`<p class="warn"><b>出走者の名前が書かれていないテンプレートがあります。下の欄の名前を確かめてから取り込んでください（「〜の足取り」の行から読んだ名前は、最初から入っています。テンプレートの上に「【出走者】名前」の行を書くと、入れなくてもよくなります）。</b></p>`+runnerGs.map(g=>{const rg=r.runnerGroups[g]||{line:0,hint:''};return `<div style="margin:6px 0"><label for="bulkRunner${g}">出走者の名前（${rg.line}行目からのテンプレート）</label><input id="bulkRunner${g}" data-bulkrunner="${g}" type="text" value="${esc(rg.hint)}" placeholder="例：ウマ娘A"></div>`}).join('');
     if(skippedRows.length)html+=`<p class="warn"><b>読み飛ばした行（${skippedRows.length}行）：着順も「出走」も書かれていないため、レースではない予定として読み飛ばしました。レースの行があれば、チェックを入れると取り込みます。レース名と着順は、その下の欄で直せます（着順が空なら「${NO_RANK}」）。</b></p><div style="max-height:220px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:4px 8px;margin:4px 0 8px">`+skippedRows.map((x,k)=>`<div style="margin:4px 0;padding-bottom:4px;border-bottom:1px dashed var(--border)"><label style="display:block;font-weight:normal"><input type="checkbox" data-bulkskip="${k}" style="width:auto;margin-right:6px">${esc(x.period)}　${esc(x.race)}${x.runner?`（${esc(x.runner)}）`:''}</label><span class="muted" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-left:22px;font-size:.9em">レース名<input data-bulkskipname="${k}" value="${esc(x.guessRace??x.race)}" style="width:14em;padding:2px 6px" aria-label="取り込むときのレース名">着順<input data-bulkskiprank="${k}" value="${esc(x.guessRank??'')}" placeholder="${NO_RANK}" style="width:6em;padding:2px 6px" aria-label="取り込むときの着順"></span></div>`).join('')+`</div>`;
     if(unnamedN)html+=`<p class="warn"><b>レース名の無い結果が${unnamedN}件あります。下の欄にレース名を入れてから取り込んでください。</b></p><div>`+r.recs.map((x,i)=>x.needsName?`<div style="margin:6px 0"><label for="bulkName${i}">レース名（${esc(x.results.slice(0,3).map(y=>y.name).join('、'))}${x.results.length>3?' ほか':''}）</label><input id="bulkName${i}" data-bulkname="${i}" type="text" placeholder="例：皐月賞"></div>`:'').join('')+`</div>`;
     if(r.recs.length)html+=`<div style="max-height:260px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:4px 8px;margin-top:6px">`+r.recs.slice(0,200).map((x,i)=>`<div class="member-row"><span class="pill">${KIND_LABEL[x.kind]}</span><span>${esc(x.period)}</span><b${x.needsName?` data-bulkrow="${i}"`:''}>${x.needsName?BULK_NONAME_HTML:esc(x.race)}</b><span class="muted">［${esc(typeOf(x))}］${x.results.length}名${exist.has(bulkKey(x))?`　<span class="warn">（すでにあります${mode==='merge'&&plan[i]?`：${esc(mergeLabel(plan[i]))}`:''}）</span>`:''}${other[i]?`　<span class="status err">（${other[i].map(k=>KIND_LABEL[k]).join('・')}にすでにあります）</span>`:''}</span></div>`).join('')+(r.recs.length>200?`<p class="muted">ほか${r.recs.length-200}件</p>`:'')+`</div>`;

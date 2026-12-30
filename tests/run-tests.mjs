@@ -82,8 +82,8 @@ const short=x=>JSON.stringify(x).slice(0,300);
   const P=(text,def={})=>app.ctx.parseBulkResults(text,{period:'第1ターン',kind:'main',type:'対象レース',ptsNote:false,...def});
   const brief=r=>r.recs.map(x=>`${x.race||'(名前なし)'}[${x.type}]:`+x.results.map(y=>y.rank+y.name+(y.note?`(${y.note})`:'')).join(','));
   const cases=[
-    ['見本（戦績出力の形）',app.run('BULK_SAMPLE'),['アルテミスS[対象レース]:1サンコウニシテネ(逃げ切り),2タイコウスルヨ,3マケルキシナイ','皐月賞[対象レース]:1タイコウスルヨ,2サンコウニシテネ,競走中止マケルキシナイ']],
-    ['見本（スレの結果）',app.run('BULK_SAMPLE_THREAD'),['モーリス・ド・ゲスト賞[海外レース]:1海外ウマ娘A,2海外ウマ娘B,3サンコウニシテネ','関屋記念[対象レース]:1タイコウスルヨ,2マケルキシナイ','(名前なし)[対象レース]:1サンコウニシテネ,2名も無きウマ娘B,3名も無きウマ娘A']],
+    ['見本（戦績出力の形）',app.run('BULK_SAMPLE'),['アルテミスS[対象レース]:1ウマ娘A(逃げ切り),2ウマ娘B,3ウマ娘C','皐月賞[対象レース]:1ウマ娘B,2ウマ娘A,競走中止ウマ娘C']],
+    ['見本（スレの結果）',app.run('BULK_SAMPLE_THREAD'),['モーリス・ド・ゲスト賞[海外レース]:1海外ウマ娘A,2海外ウマ娘B,3ウマ娘A','関屋記念[対象レース]:1ウマ娘B,2ウマ娘C','(名前なし)[対象レース]:1ウマ娘A,2ウマ娘B,3ウマ娘C']],
     ['記号の無いレース名と「1. 名前 (86)」','・JBCスプリント\n1着:サンコウニシテネ\n2着:名もなきウマ娘B\n\n1. タイコウスルヨ (86)\n2. マケルキシナイ (67)',['JBCスプリント[対象レース]:1サンコウニシテネ,2名もなきウマ娘B','(名前なし)[対象レース]:1タイコウスルヨ,2マケルキシナイ']],
     ['「1着 名前 (69) 着差」が2レース続く','1着 プリティタレット (69) ---\n2着 マウニャア (68) アタマ\n3着 アリュシアクレスト (66) 1/2\n3着 ティアーズティアラ (66) 同着\n1着 X (50) ---\n2着 Y (40) 1 1/4馬身',['(名前なし)[対象レース]:1プリティタレット,2マウニャア,3アリュシアクレスト,3ティアーズティアラ','(名前なし)[対象レース]:1X,2Y']],
     ['■のレースの下に「1着 名前 (69) 着差」','■皐月賞\n1着 プリティタレット (69) ---\n2着 マウニャア (68) アタマ',['皐月賞[対象レース]:1プリティタレット,2マウニャア']],
@@ -700,6 +700,18 @@ const short=x=>JSON.stringify(x).slice(0,300);
   const buf=Buffer.from(await blob.arrayBuffer());
   const names=[];for(let i=0;i<buf.length-4;i++)if(buf.readUInt32LE(i)===0x02014b50){const n=buf.readUInt16LE(i+28);names.push(buf.slice(i+46,i+46+n).toString())}
   check('xlsx：ZIPの中身がそろっている',buf.readUInt32LE(0)===0x04034b50&&names.length===6&&names.includes('xl/worksheets/sheet1.xml'),short(names));
+}
+
+// ---- 入力例の名前 ----
+{
+  const names=['サンコウニシテネ','タイコウスルヨ','マケルキシナイ','プリティタレット','マウニャア','アリュシアクレスト','ティアーズティアラ','ハクタイジコガネ','ネネキリキツネビ'];
+  const left=names.filter(n=>html.includes(n));
+  check('入力例：個人のウマ娘名を使わない（「ウマ娘A」などにする）',!left.length,short(left));
+  // 画面に出している書き方の例（形1〜4）が、そのまま読めること（「←」の説明は外す）
+  const app=loadApp();
+  const samples=[...html.slice(html.indexOf('id="secBulk"'),html.indexOf('id="bulkSampleThread"')).matchAll(/<pre class="sample">([\s\S]*?)<\/pre>/g)].map(m=>m[1].replace(/[ 　]*←.*$/gm,''));
+  const got=samples.map(t=>{const r=app.run(`parseBulkResults(${JSON.stringify(t)},{period:'第1ターン',kind:'main',type:'対象レース'})`);return {errors:r.errors,recs:r.recs.map(x=>[x.race,...x.results.map(y=>y.rank+':'+y.name)])}});
+  check('入力例：書き方の例がすべてエラーなく読める',samples.length===6&&got.every(g=>!g.errors.length&&g.recs.length),short(got));
 }
 
 // ---- 7. 記録入力の2つの欄の開け閉め ----
