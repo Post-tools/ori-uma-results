@@ -742,6 +742,74 @@ const short=x=>JSON.stringify(x).slice(0,300);
   check('開け閉め：編集中の記録が消えていたときは、保存の知らせが見えるよう開いたまま',b.state()==='true/false'&&b.el('recStatus').textContent.includes('見つからなかった'),b.state());
 }
 
+// ---- 年・階級の区分け ----
+{
+  const start=(d)=>{const app=loadApp(d?{oriuma_results_v1:JSON.stringify(d)}:{}),el=id=>app.ctx.document.getElementById(id);
+    ['listKind','outKind','listEra','outEra','listPeriod','outPeriod'].forEach(i=>{el(i).value='__all'});el('outSortPeriod').checked=true;el('outPerLine').value='1';
+    const paste=(t,{era='',dup='skip'}={})=>{el('bulkText').value=t;el('bulkEra').value=era;el('bulkKind').value='main';el('bulkType').value='対象レース';el('bulkDup').value=dup;el('bulkPreview').onclick();el('bulkImport').onclick()};
+    return {app,el,paste,periods:()=>app.run('groupsList().map(g=>g.era+"|"+g.period).join(",")'),eras:()=>app.run('db.eras.join()'),act:(id,d)=>el(id)._on.click({target:{dataset:d}})}};
+  const race=(p,n)=>`${p}\n七夕賞\n1着　${n}`;
+  const want='1年目|1年目 7月前半,2年目|2年目 7月前半,3年目|3年目 7月前半';
+  // 使わないとき
+  let a=start();a.paste(race('7月前半','ウマ娘A'));
+  check('区分け：使わなければ、一覧に区分けの見出しも絞り込みも出ない',a.periods()==='|7月前半'&&!a.el('recList').innerHTML.includes('era-group')&&a.el('listEraBox').hidden&&a.el('outEraBox').hidden);
+  // 欄で1年ずつ（順番がばらばらでも年の順に並ぶ）
+  a=start();[['1年目','A'],['3年目','C'],['2年目','B']].forEach(([era,n])=>a.paste(race('7月前半','ウマ娘'+n),{era,dup:'merge'}));
+  check('区分け：欄に入れて1年ずつ取り込むと、まざらずに年の順で並ぶ',a.periods()===want&&a.app.run('db.records.every(r=>r.results.length===1)'),a.periods());
+  check('区分け：一覧に年ごとの見出しが出る',(a.el('recList').innerHTML.match(/era-group/g)||[]).length===3&&!a.el('listEraBox').hidden);
+  a.el('outEra').value='e:2年目';a.app.run('drawOutput()');
+  check('区分け：出力を1年分に絞り込める',a.el('outText').value==='【2年目 7月前半】\n■七夕賞\n1着　ウマ娘B',a.el('outText').value);
+  a.el('outEra').value='__all';a.app.run('drawOutput()');
+  const text=a.el('outText').value,b=start();b.paste(text);b.app.run('drawOutput()');
+  check('区分け：出力を貼り戻すと同じ内容に戻る',b.el('outText').value===text&&b.eras()==='1年目,2年目,3年目',b.eras());
+  a.paste('七夕賞\n1着　ウマ娘D',{era:'2年目',dup:'merge'});
+  check('区分け：時期を書かずに着順を足しても、指定した年の記録に入る',a.app.run('db.records.find(r=>r.period==="2年目 7月前半").results.length')===2&&a.app.run('db.records.length')===3);
+  a.el('bulkUndo').onclick();check('区分け：取り込みを取り消しても残る',a.periods()===want);
+  // 何年分かを一度に貼る
+  for(const [name,f] of [['時期の頭に書く',y=>`${y}年目 7月前半`],['年の行',y=>`${y}年目\n7月前半`],['【】の年の行',y=>`【${y}年目】\n【7月前半】`]]){
+    a=start();a.paste([1,2,3].map(y=>race(f(y),'ウマ娘'+'ABC'[y-1])).join('\n\n'));
+    check(`区分け：何年分かを一度に貼る（${name}）`,a.periods()===want,a.periods()+a.el('bulkResult').innerHTML.slice(0,200));
+  }
+  a=start();a.paste('【出走者】ウマ娘A\n1年目 7月前半　七夕賞　1着\n2年目 7月前半　七夕賞　3着');
+  check('区分け：テンプレートの1行の頭の年を読む',a.periods()==='1年目|1年目 7月前半,2年目|2年目 7月前半',a.periods());
+  a=start();a.paste('【1年目】\n■有馬記念\n1着　ウマ娘A');
+  check('区分け：「【1年目】」のすぐ下がレース名なら、今までどおり開催時期として読む',a.periods()==='|1年目');
+  a=start();a.paste(race('1年目 7月前半','ウマ娘A'),{era:'2年目'});
+  check('区分け：時期に書いてある年を、欄より優先する',a.app.run('db.records[0].period')==='1年目 7月前半');
+  // 階級の書き方の違い・数字の取り違え
+  a=start({records:[],eras:['シニア級','1','1年目']});
+  check('区分け：「シニア7月前半」も「シニア級」として読む',a.app.run('splitEra("シニア7月前半").era')==='シニア級');
+  check('区分け：「11月前半」を区分け「1」と読まない',a.app.run('splitEra("11月前半")')===null&&a.app.run('splitEra("11年目 7月前半")')===null);
+  // 手入力・編集
+  a=start();a.el('era').value='２年目';a.el('period').value='7月前半';a.el('race').value='七夕賞';a.el('periodKind').value='main';a.app.run("rowsData=[{rank:'1',name:'ウマ娘A',note:''}]");a.el('saveRec').onclick();
+  check('区分け：手入力で保存できる（全角の数字もそろえる）',a.periods()==='2年目|2年目 7月前半',a.periods());
+  a.act('recList',{edit:a.app.run('db.records[0].id')});
+  check('区分け：編集では、区分けと開催時期が別の欄に入る',a.el('era').value==='2年目'&&a.el('period').value==='7月前半');
+  a.el('period').value='1年目 7月前半';a.el('saveRec').onclick();
+  check('区分け：欄と時期の年が食い違うときは保存しない',a.app.run('db.records[0].period')==='2年目 7月前半'&&a.el('recStatus').className.includes('err'));
+  // 設定
+  a=start();a.paste(race('7月前半','ウマ娘A'));a.el('eraAssign').value='1年目';a.act('eraManage',{eraassign:'1'});
+  check('区分け：前からある記録にまとめて付ける',a.periods()==='1年目|1年目 7月前半'&&a.app.run('db.periods.join()')==='1年目 7月前半');
+  a.app.ctx.prompt=()=>'第1部';a.act('eraManage',{eraren:'0'});
+  check('区分け：呼び方を変えられる',a.periods()==='第1部|第1部 7月前半');
+  a.act('eraManage',{eraoff:'0'});
+  check('区分け：やめても記録は消えない',a.periods()==='|第1部 7月前半');
+  // 古いデータ・壊れたデータ
+  check('区分け：eras が無い・形がおかしいデータでも開ける',start({records:[]}).eras()===''&&start({records:[],eras:'x'}).eras()==='');
+  // マネージャー
+  const names=Array.from({length:72},(_,i)=>`${Math.floor(i/2)%12+1}月${i%2?'後半':'前半'}`);
+  const imp=async(turnNames,x={})=>{const a=start(),j=JSON.stringify({campaign:{turnCount:turnNames.length,turnNames,turnNamePattern:'division',turnNameDivisions:2,turnNameBaseMonth:1,targetRaces:[],...x},characters:['A','B','C'].map(c=>({id:c,name:'ウマ娘'+c})),entries:['A','B','C'].map((c,i)=>({charId:c,turn:13+24*i,race:'七夕賞',type:'対象レース'}))});
+    await a.el('importMgr').onchange({target:{files:[{size:1,text:async()=>j}],value:''}});return a};
+  const fill=(a,era)=>{a.app.run("rowsData=[{rank:'1',name:'',note:''}]");a.el('era').value=era;a.el('period').value='7月前半';a.el('race').value='七夕賞';a.el('fillEntries').onclick();return a.app.run('rowsData.map(r=>r.name).join()')};
+  a=await imp(names);
+  check('区分け：マネージャーの同じ名前のターンを年で分ける',a.eras()==='1年目,2年目,3年目',a.eras());
+  check('区分け：出走予定で、別の年の出走者をまぜない',fill(a,'')===''&&fill(a,'2年目')==='ウマ娘B');
+  a=await imp(names,{appRaceSchedule:true,appRaceStartClass:'classic'});
+  check('区分け：マネージャーの階級を引き継ぐ',a.eras()==='クラシック級,シニア級,シニア級2年目',a.eras());
+  a=await imp(names.slice(0,24));
+  check('区分け：1年だけのマネージャーのデータは、今までどおり',a.eras()===''&&a.app.run('db.mgr.turns[0]')==='1月前半'&&fill(a,'')==='ウマ娘A');
+}
+
 // ---- 使い方の「まずはこの3つだけ」 ----
 {
   const at=html.indexOf('id="quickStart"'),box=html.slice(at,html.indexOf('</ol>',at));
