@@ -710,7 +710,7 @@ const short=x=>JSON.stringify(x).slice(0,300);
   const got=samples.map(t=>{const r=app.run(`parseBulkResults(${JSON.stringify(t)},{period:'第1ターン',kind:'main',type:'対象レース'})`);return {errors:r.errors,recs:r.recs.map(x=>[x.race,...x.results.map(y=>y.rank+':'+y.name)])}});
   const parsed=[...samples,app.run('BULK_SAMPLE'),app.run('BULK_SAMPLE_THREAD')].flatMap(t=>app.run(`parseBulkResults(${JSON.stringify(t)},{period:'第1ターン',kind:'main',type:'対象レース'})`).recs.flatMap(x=>x.results.map(y=>y.name)));
   check('入力例：個人のウマ娘名を使わない（「ウマ娘A」などにする）',parsed.length>0&&parsed.every(n=>/^(海外)?ウマ娘[A-Z]$/.test(n)),short(parsed));
-  check('入力例：書き方の例がすべてエラーなく読める',samples.length===6&&got.every(g=>!g.errors.length&&g.recs.length),short(got));
+  check('入力例：書き方の例がすべてエラーなく読める',samples.length===7&&got.every(g=>!g.errors.length&&g.recs.length),short(got));
 }
 
 // ---- 7. 記録入力の2つの欄の開け閉め ----
@@ -808,6 +808,37 @@ const short=x=>JSON.stringify(x).slice(0,300);
   check('区分け：マネージャーの階級を引き継ぐ',a.eras()==='クラシック級,シニア級,シニア級2年目',a.eras());
   a=await imp(names.slice(0,24));
   check('区分け：1年だけのマネージャーのデータは、今までどおり',a.eras()===''&&a.app.run('db.mgr.turns[0]')==='1月前半'&&fill(a,'')==='ウマ娘A');
+}
+
+// ---- 合計値と名前だけの結果（「27　名前」） ----
+{
+  const app=loadApp();
+  const p=(t,x={})=>app.run(`parseBulkResults(${JSON.stringify(t)},${JSON.stringify({period:'第1ターン',kind:'main',type:'対象レース',...x})})`);
+  const rk=r=>r.recs.map(x=>x.results.map(y=>y.rank+':'+y.name).join(',')).join('|');
+  const T='27\tウマ娘A→ウマ娘Z\n23\tウマ娘B　　\n23\tウマ娘C\n08\tウマ娘D　';
+  const W='1:ウマ娘A→ウマ娘Z,2:ウマ娘B,2:ウマ娘C,4:ウマ娘D';
+  let r=p(T,{ptsNote:true});
+  check('合計値だけ：大きい順に着順を付け、同じ数字は同着',!r.errors.length&&rk(r)===W&&r.recs[0].needsName&&r.recs[0].total===true,short(r));
+  check('合計値だけ：備考に合計値を入れられる',r.recs[0].results.map(x=>x.note).join()==='27pt,23pt,23pt,8pt');
+  for(const [n,h] of [['■','【第2ターン】\n■日本ダービー\n'],['記号なし','第2ターン\n日本ダービー\n'],['【】','【日本ダービー】\n'],['時期なし','日本ダービー\n']]){
+    r=p(h+T);check(`合計値だけ：レース名の行の下（${n}）`,!r.errors.length&&rk(r)===W&&r.recs[0].race==='日本ダービー'&&r.recs[0].period===(h.includes('第2')?'第2ターン':'第1ターン'),short(r));
+  }
+  r=p('5月後半\n'+T+'\n\n'+T);
+  check('合計値だけ：時期の行だけでも読め、空行で次のレースに分ける',!r.errors.length&&rk(r)===W+'|'+W&&r.recs.every(x=>x.needsName&&x.period==='5月後半'),short(r));
+  r=p(T,{period:''});
+  check('合計値だけ：時期が無いときは、エラーを1つだけ出して時期を聞く',r.errors.length===1&&r.askPeriod===true&&!r.recs.length,short(r));
+  r=p(T,{totals:{1:false}});
+  check('合計値だけ：確認の画面で「着順」に切り替えられる',rk(r)==='27:ウマ娘A→ウマ娘Z,23:ウマ娘B,23:ウマ娘C,8:ウマ娘D');
+  check('合計値だけ：競走中止の人は、そのまま後ろに置く',rk(p('■R\n競走中止　ウマ娘C\n20　ウマ娘A\n15　ウマ娘B'))==='1:ウマ娘A,2:ウマ娘B,競走中止:ウマ娘C');
+  // 今までどおり着順として読むもの
+  for(const [n,t,w,tot] of [
+    ['小さい順','1　ウマ娘A\n2　ウマ娘B\n2　ウマ娘C\n4　ウマ娘D','1:ウマ娘A,2:ウマ娘B,2:ウマ娘C,4:ウマ娘D',undefined],
+    ['下から順','3　ウマ娘A\n2　ウマ娘B\n1　ウマ娘C','3:ウマ娘A,2:ウマ娘B,1:ウマ娘C',false],
+    ['1人だけ','12　ウマ娘A','12:ウマ娘A',undefined],
+    ['「着」付き','8着　ウマ娘A\n5着　ウマ娘B','8:ウマ娘A,5:ウマ娘B',undefined],
+    ['名前が先','ウマ娘A　8着\nウマ娘B　5着','8:ウマ娘A,5:ウマ娘B',undefined]]){
+    r=p('■R\n'+t);check(`合計値だけ：${n}は、今までどおり着順`,rk(r)===w&&r.recs[0].total===tot,short(r));
+  }
 }
 
 // ---- 使い方の「まずはこの3つだけ」 ----

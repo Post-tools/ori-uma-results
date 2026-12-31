@@ -166,6 +166,10 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 2着 ウマ娘B (68) アタマ
 3着 ウマ娘C (66) 1/2
 3着 ウマ娘D (66) 同着</pre>
+<pre class="sample">27 ウマ娘A       ← 「合計値 名前」だけの形も読めます。大きい順に並んでいれば、合計値として着順を付けます
+23 ウマ娘B       ← 同じ数字は同着（この2人は2着、次のウマ娘Dは4着）
+23 ウマ娘C       ← 数字が着順だったときは、確認の画面で切り替えられます
+18 ウマ娘D</pre>
 <p class="muted" style="margin:0 0 2px">・見出しが無い結果は、確認の画面でレース名を入れます。開催時期は、下の「開催時期の指定がないとき」に入れてください。</p>
 <p class="muted" style="margin:8px 0 2px"><b>貼り付けられる形2：このツールの「戦績出力」のテキストを貼り戻すとき</b></p>
 <pre class="sample">◆プレ・オープニング      ← 種類（◆プレ・オープニング／◆本編）。省略できます
@@ -439,6 +443,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <ul>
 <li><b>スレに出した結果:</b> 「1着: 名前 - 総合 23pt …」や「1. 名前 (86)」の形。【】の中がレース名になり、「海外」が入っていれば海外レースになります（本編のとき。プレ・オープニングの記録は、区分もプレ・オープニングです）。</li>
 <li><b>着順・合計・着差を並べた結果:</b> 「1着 名前 (69) アタマ」の形。レース名が無くても読めます（確認の画面でレース名を入れます）。カッコの中の数字は合計ポイント、最後の「---」「同着」「ハナ」「1/2」などは着差として扱い、着差は記録しません。何レース分か続けて貼ったときは、着順が1着に戻ったところで次のレースに分けます。</li>
+<li><b>合計値と名前だけを並べた結果:</b> 「27 名前」の形。数字が大きい順に並んでいるときは、ダイスの合計値として読み、大きい順に着順を付けます（同じ数字は同着）。確認の画面に付けた着順が出るので、数字が着順だったときは「行の頭の数字の読み方」で切り替えてください。開催時期とレース名が書かれていなければ、確認の画面で入れます。「ウマ娘A→ウマ娘B」のような名前は、どの名前で記録するかを選べます。</li>
 <li><b>ダイスツールの結果:</b> 結果のテキストを、そのまま貼れます。着順は、その結果のとおりに入ります。</li>
 <li><b>開催時期・レース名・名前と着順を並べたメモ:</b> 「12月後半」の行、その下にレース名の行、その下に「名前　1着」の行、の形。レース名の行頭の「・」「■」はあってもなくても読めます。空行で次のレースに分けます。着順の無い名前は「着順なし」で記録します。<b>レース名と参加者名は、別の行に分けて書くと読み込めます</b>（1行にまとめると読めません）。読めない行があるときは、レース名の行頭に「■」を付けてください。</li>
 <li><b>■レース名と着順を並べた結果:</b> 「【第1ターン】」「■関屋記念」「1着　名前／2着　名前」の形。1行に並べるときの区切りは「／」でも半角の「/」でも読めます。</li>
@@ -1219,6 +1224,8 @@ $('renRun').onclick=()=>{
 };
 
 // ---- 戦績の一括取り込み ----
+// 確認の画面で選んだ「数字の読み方」（行番号ごと）と「A→B」の名前の扱い。貼り付けた文が同じ間だけ使う
+let bulkPick={text:'',totals:{},names:{}};
 let bulkParsed=null,bulkBackup=null,bulkAfter=null,bulkTextBackup='';
 const BULK_SAMPLE=`◆プレ・オープニング
 【ジュニア6月後半】
@@ -1375,6 +1382,27 @@ function tplAddResult(recs,o){
   if(e){if(o.rank!==NO_RANK)e.rank=o.rank;if(o.note)e.note=o.note}else same.results.push(res);
   if(!o.runner)same.needsRunner=true;
 }
+// 「27　名前」のように、着・位の付かない数字で始まる行か（数字は、着順のときと、ダイスの合計値のときがある）
+const bareRow=t=>/^[0-9０-９]{1,4}[\s　]+[^\s　]/u.test(t)&&!/[0-9０-９]\s*(?:着|位)$/u.test(t);
+// 着・位の付かない数字のレースで、数字が着順か合計値かを見分ける。null＝見分けがいらない（1から小さい順に並んだ、ふつうの着順など）
+// total：合計値として読むか（最初の見立て。確認の画面で切り替えられる）
+function guessTotals(results,nums){
+  const ns=[];
+  for(let i=0;i<results.length;i++){if(!/^\d+$/.test(results[i].rank))continue;if(nums?.[i]===undefined)return null;ns.push(nums[i])}
+  if(ns.length<2)return null;
+  const up=ns.every((n,i)=>!i||n>=ns[i-1]),down=ns.every((n,i)=>!i||n<=ns[i-1]);
+  if(up&&ns[0]===1)return null;
+  // 「3、2、1」のように、下から順に書いた着順としてつじつまが合うものは、今までどおり着順として読む
+  const ranks=ns.every(n=>n===1+ns.filter(m=>m<n).length);
+  return {total:down&&!up&&!ranks};
+}
+// 合計値の大きい順に着順を付ける（同じ数字は同着で、次の人はその人数分あとの着順）。競走中止などの文字の着順は、そのまま後ろに置く
+function rankByTotals(results,nums,ptsNote){
+  const all=results.map((x,i)=>({x,n:nums[i]})),ns=all.filter(o=>o.n!==undefined);
+  return [...ns.sort((a,b)=>b.n-a.n).map(({x,n})=>({...x,rank:String(1+ns.filter(o=>o.n>n).length),note:[ptsNote?`${n}pt`:'',x.note].filter(Boolean).join('／')})),...all.filter(o=>o.n===undefined).map(o=>o.x)];
+}
+// 「A→B」と書かれた名前を、前と後ろに分ける（矢印が1つだけのとき）
+const arrowName=n=>{const a=String(n||'').split(/[→⇒➡]\uFE0F?/u).map(t=>t.trim());return a.length===2&&a[0]&&a[1]?a:null};
 function parseBulkResults(text,def){
   text=normalizeDiceToolText(text);
   const recs=[],errors=[],warns=[];
@@ -1398,7 +1426,7 @@ function parseBulkResults(text,def){
   const isSep=t=>/^[-－ー─━=＝_]{3,}$/.test(t);
   let threadCur=false;
   // 「開催時期／レース名／名前　着順」の形：開催時期の行のすぐ下の行は、記号が無くてもレース名として読む
-  let expectRace=false,skipRows=false;
+  let expectRace=false,skipRows=false,askPeriod=false;
   const knownPeriods=new Set((Array.isArray(def.periods)?def.periods:[]).map(p=>String(p).trim()).filter(Boolean));
   // 着順の行に見える行か（「1着　名前」「名前　1着」「競走中止　名前」など）
   const rowLike=t=>new RegExp(`^(?:[0-9０-９]+\\s*(?:着|位)|[0-9０-９]+[\\s　]|(?:${TEXT_RANKS})[\\s　])|[\\s　]*(?:[0-9０-９]+\\s*(?:着|位)|[\\s　](?:${TEXT_RANKS}))(?:[\\s　]*[（(].*[）)])?$`,'u').test(t);
@@ -1452,8 +1480,9 @@ function parseBulkResults(text,def){
       tplAddResult(recs,{period:p,race,type,kind,line:no,runner,group,rank,note});
       return;
     }
-    // スレの結果の見出し：🏆付き、または次の行が区切り線か「1着:」の行
-    if(line.includes('🏆')||(/^【/.test(line)&&(isSep(nextLine(i))||threadRankRe.test(nextLine(i))||chakusaRe.test(nextLine(i))||/^[0-9０-９]+\s*[.．]/.test(nextLine(i))||!/】$/.test(line)))){
+    // スレの結果の見出し：🏆付き、または次の行が区切り線か「1着:」の行（【】の中が開催時期でなければ、「27　名前」の行が続くときも）
+    const bareHead=(m=line.match(/^【(.+)】$/u))&&bareRow(nextLine(i))&&!bulkPeriodLine(m[1])&&!knownPeriods.has(m[1].trim())&&!detectEra(m[1])&&!/ターン|年目/u.test(m[1]);
+    if(line.includes('🏆')||bareHead||(/^【/.test(line)&&(isSep(nextLine(i))||threadRankRe.test(nextLine(i))||chakusaRe.test(nextLine(i))||/^[0-9０-９]+\s*[.．]/.test(nextLine(i))||!/】$/.test(line)))){
       const h=threadRaceTitle(line);
       if(!period){errors.push(`${no}行目：「${h.race||'レース名の無い結果'}」の開催時期が分かりません（「開催時期の指定がないとき」を入れてください）。`);cur=null;threadCur='skip';return}
       // レース名が無い見出し（ダイスツールでレース名を付けなかったとき）は、確認の画面でレース名を入れてもらう
@@ -1526,9 +1555,15 @@ function parseBulkResults(text,def){
     }
     // 記号の無いレース名：開催時期の行のすぐ下、またはレースの外（テキストの先頭・空行のあと）で、着順の行に見えない行
     if(skipRows)return;
+    // レース名の無い「27　名前」の行が続くとき：レース名の無い結果として読み、確認の画面でレース名を入れてもらう
+    let bare=!!(cur&&cur.bare)&&rowLike(line);
+    if(!bare&&(wantRace||!cur)&&bareRow(line)&&bareRow((lines[i+1]||'').trim())){
+      if(!period){errors.push(`${no}行目：レース名の無い結果の開催時期が分かりません（すぐ下の欄か、「開催時期の指定がないとき」に入れてください）。`);askPeriod=true;cur=null;skipRows=true;return}
+      cur={period,race:'',type,kind,results:[],line:no,needsName:true,bare:true};recs.push(cur);bare=true;
+    }
     // 開催時期のすぐ下に着順の行がある：レース名と参加者名が1行になっているか、レース名の行が無い
-    if(wantRace&&rowLike(line)){errors.push(`${no}行目：「${line}」の、どこまでがレース名か分かりません。レース名と参加者名は、別の行に分けて書いてください（例：1行目に「ホープフルステークス」、次の行に「ウマ娘A　1着」）。`);cur=null;skipRows=true;return}
-    if(wantRace||((!cur||cur.needsName)&&!rowLike(line))){
+    if(!bare&&wantRace&&rowLike(line)){errors.push(`${no}行目：「${line}」の、どこまでがレース名か分かりません。レース名と参加者名は、別の行に分けて書いてください（例：1行目に「ホープフルステークス」、次の行に「ウマ娘A　1着」）。`);cur=null;skipRows=true;return}
+    if(!bare&&(wantRace||((!cur||cur.needsName)&&!rowLike(line)))){
       const race=line.replace(/^[・●○◎◇★☆＊*•\-－]+[\s　]*/u,'').trim();
       if(!race){errors.push(`${no}行目：レース名が読み取れません。`);cur=null;return}
       // 開催時期が無いときも読み進め、あとで、すでにある同じレース名の記録から開催時期を探す
@@ -1547,7 +1582,7 @@ function parseBulkResults(text,def){
         return;
       }
     }
-    if(!cur||cur.needsName){errors.push(`${no}行目：「${line}」が、どのレースの結果か分かりません。この行のすぐ上にレース名の行を書いてください（例：「■ホープフルステークス」。レース名の行頭に■を付けると、確実にレース名として読みます）。レース名と参加者名は、別の行に分けて書いてください。`);return}
+    if(!bare&&(!cur||cur.needsName)){errors.push(`${no}行目：「${line}」が、どのレースの結果か分かりません。この行のすぐ上にレース名の行を書いてください（例：「■ホープフルステークス」。レース名の行頭に■を付けると、確実にレース名として読みます）。レース名と参加者名は、別の行に分けて書いてください。`);return}
     // 1行に複数人が並んだ行（「1着　A／2着　B／3着　C」）は、カッコの外の「／」で分ける
     const parts=splitRowLine(line);
     if(parts.length>1&&parts.every(t=>/^[^\s　]+[\s　]+\S/.test(t))){parts.forEach(t=>readRankName(t,no));return}
@@ -1578,6 +1613,7 @@ function parseBulkResults(text,def){
     }
     name=String(name||'').trim();
     if(!name){errors.push(`${no}行目：名前が読み取れません。`);return}
+    if(bareRow(rest)&&/^[0-9０-９]+$/.test(rank))(cur.nums??=[])[cur.results.length]=Number(z2h(rank));
     cur.results.push({rank:toRank(rank),name,note});
   }
   // 記号の無いレース名：すでにある記録（または同じテキストの中）に同じレース名があれば、レース名の書き方と開催時期をそろえる
@@ -1598,11 +1634,18 @@ function parseBulkResults(text,def){
     }
     if(!r.period){errors.push(`${r.line}行目：「${r.race}」の開催時期が分かりません（レース名の前の行に「12月後半」や【第1ターン】のように開催時期を書くか、「開催時期の指定がないとき」を入れてください）。`);r.results=[];r.noPeriod=true}
   });
+  // 着・位の付かない数字だけのレース：着順か合計値かを見分ける（def.totals[行番号] は、確認の画面で選んだほう）
+  recs.forEach(r=>{
+    const g=guessTotals(r.results,r.nums),nums=r.nums;delete r.nums;delete r.bare;
+    if(!g)return;
+    r.total=def.totals?.[r.line]??g.total;
+    if(r.total)r.results=rankByTotals(r.results,nums,def.ptsNote);
+  });
   if(skipped.length)warns.push(`着順も「出走」も書かれていない${skipped.length}行は、レースではない予定として読み飛ばしました。レースの行がまじっていたら、下の「読み飛ばした行」でチェックを入れると取り込めます。`);
   if(tplNoRank)warns.push(`着順がまだ無い予定の行が${tplNoRank}件あります。着順を「${NO_RANK}」として記録します。着順が決まったら、着順を書いたテンプレートを、上の「同じ記録（…）がすでにあるとき」を「着順を足す・直す」にして取り込むと、着順が入ります。`);
   const empty=recs.filter(r=>!r.results.length&&!r.noPeriod);
   empty.forEach(r=>warns.push(`${r.line}行目：「${r.period}／${r.race}」に着順の行がありません（取り込みません）。`));
-  return {recs:recs.filter(r=>r.results.length),errors,warns,runnerGroups,skipped};
+  return {recs:recs.filter(r=>r.results.length),errors,warns,runnerGroups,skipped,...(askPeriod?{askPeriod}:{})};
 }
 // メイクデビュー・未勝利戦・新馬戦は、同じ時期・同じ名前でも人ごとに別のレース（出走者が1人の記録は、その人の名前も目印に入れる）
 const SOLO_RACE_RE=/^[\s　]*(?:メイクデビュー|未勝利|新馬)/u;
@@ -1640,15 +1683,30 @@ $('bulkResult').addEventListener('click',ev=>{
   const t=ev.target,b=t&&t.closest?t.closest('[data-bulkact]'):null;const a=b&&b.dataset?b.dataset.bulkact:'';
   if(a==='import')$('bulkImport').onclick();
   else if(a==='cancel')$('bulkCancel').onclick();
+  else if(a==='period'){
+    const v=$('bulkAskPeriod').value.trim();if(!v){$('bulkAskPeriod').focus();return setStatus('bulkStatus','開催時期を入れてください。',true)}
+    $('bulkPeriod').value=v;$('bulkPreview').onclick();
+  }
   else if(a==='kind'&&(b.dataset.kind==='pre'||b.dataset.kind==='main')){
-    // 入れた名前・レース名・チェックは、確認し直しても残す
-    const keep=['bulkera','bulkrunner','bulkname','bulkskip','bulkskipname','bulkskiprank'].flatMap(k=>[...document.querySelectorAll(`[data-${k}]`)].map(e=>[k,e.dataset[k],e.type==='checkbox'?e.checked:e.value]));
-    $('bulkKind').value=b.dataset.kind;$('bulkPreview').onclick();
-    keep.forEach(([k,i,v])=>{const e=document.querySelector(`[data-${k}="${i}"]`);if(!e)return;if(e.type==='checkbox')e.checked=v;else e.value=v});const top=$('bulkResult');if(top&&top.scrollIntoView)top.scrollIntoView({block:'start'})}
+    $('bulkKind').value=b.dataset.kind;bulkRecheck();const top=$('bulkResult');if(top&&top.scrollIntoView)top.scrollIntoView({block:'start'})}
 });
+// 確認し直す。入れた名前・レース名・チェックは残す
+function bulkRecheck(){
+    const keep=['bulkera','bulkrunner','bulkname','bulkskip','bulkskipname','bulkskiprank'].flatMap(k=>[...document.querySelectorAll(`[data-${k}]`)].map(e=>[k,e.dataset[k],e.type==='checkbox'?e.checked:e.value]));
+    $('bulkPreview').onclick();
+    keep.forEach(([k,i,v])=>{const e=document.querySelector(`[data-${k}="${i}"]`);if(!e)return;if(e.type==='checkbox')e.checked=v;else e.value=v;if(k==='bulkname'){const row=document.querySelector(`[data-bulkrow="${i}"]`);if(row&&v.trim())row.innerHTML=esc(v.trim())}});
+}
 $('bulkResult').addEventListener('change',ev=>{
   const t=ev.target;if(!t||!t.dataset)return;
   if(t.dataset.bulkdup!==undefined)$('bulkDup').value=t.value;
+  // 数字の読み方・「A→B」の名前を選び直したら、その場で確認し直す
+  if(t.dataset.bulktotal!==undefined||t.dataset.bulkarrow!==undefined){
+    if(t.dataset.bulktotal!==undefined)bulkPick.totals[t.dataset.bulktotal]=t.value==='1';
+    else if(t.value==='')delete bulkPick.names[t.dataset.bulkarrow];else bulkPick.names[t.dataset.bulkarrow]=Number(t.value);
+    const id=t.id;bulkRecheck();const e=$(id);if(e)e.focus({preventScroll:true});return;
+  }
+  // 文字の欄では知らせを消さない（消すと画面の高さが変わり、続けて押したボタンの位置がずれて、押したことにならないため）
+  if(t.type==='text')return;
   setStatus('bulkStatus','');
 });
 $('bulkResult').addEventListener('input',ev=>{
@@ -1673,9 +1731,17 @@ $('bulkPreview').onclick=()=>{
   const text=$('bulkText').value;
   bulkParsed=null;$('bulkImport').disabled=true;
   if(!text.trim()){bulkClearPreview();return setStatus('bulkStatus','戦績のテキストを入力してください。',true)}
+  if(bulkPick.text!==text)bulkPick={text,totals:{},names:{}};
   const typedEra=cleanEra($('bulkEra').value),era=findEra(typedEra)||typedEra;
-  const r=parseBulkResults(text,{era,records:db.records,periods:[...db.periods,...db.periods.map(p=>splitEra(p)?.rest)].filter(Boolean),period:$('bulkPeriod').value,kind:$('bulkKind').value,type:$('bulkType').value,ptsNote:$('bulkPtsNote').checked});
+  const r=parseBulkResults(text,{era,records:db.records,periods:[...db.periods,...db.periods.map(p=>splitEra(p)?.rest)].filter(Boolean),period:$('bulkPeriod').value,kind:$('bulkKind').value,type:$('bulkType').value,ptsNote:$('bulkPtsNote').checked,totals:bulkPick.totals});
   [...r.recs,...(r.skipped||[])].forEach(x=>{x.period=withEra(x.period,era)});r.era=era;
+  // 「A→B」と書かれた名前：確認の画面で選んだ名前にする（同じレースに、その名前の人がすでにいるときは変えない）
+  const arrows=[...new Set(r.recs.filter(x=>!x.tpl).flatMap(x=>x.results.map(y=>y.name)).filter(arrowName))];
+  arrows.forEach(n=>{
+    const to=arrowName(n)[bulkPick.names[n]];if(!to)return;
+    r.recs.forEach(x=>{if(x.tpl)return;const e=x.results.find(y=>y.name===n);if(!e)return;
+      if(x.results.some(y=>y.name===to))r.warns.push(`「${x.period}／${x.race||'レース名の無い結果'}」には「${to}」がすでにいるため、「${n}」はそのままの名前で記録します。`);else e.name=to});
+  });
   // 本編の時期の頭に書かれていて、まだ使っていない年・階級。「○年目」があるか2つ以上あれば、分ける印を最初から付けておく
   r.found=[];r.recs.forEach(x=>{const e=x.kind==='main'&&!splitEra(x.period)&&!(era&&splitEra(x.period,[...db.eras,era]))?detectEra(x.period):'';if(e&&!findEra(e,r.found))r.found.push(e)});
   r.useFound=r.found.length>1||r.found.some(e=>/年目$/u.test(e));
@@ -1691,6 +1757,7 @@ $('bulkPreview').onclick=()=>{
   const runnerGs=[...new Set([...r.recs.filter(x=>x.needsRunner).flatMap(x=>x.results.filter(y=>!y.name).map(y=>y._g)),...skippedRows.filter(x=>!x.runner).map(x=>x.group)])];
   let html='';
   if(r.errors.length)html+=`<p class="status err"><b>読み取れない行があります（${r.errors.length}件）。直してから、もう一度確認してください。</b></p><ul class="msglist status err">${r.errors.slice(0,30).map(e=>`<li>${esc(e)}</li>`).join('')}${r.errors.length>30?`<li>ほか${r.errors.length-30}件</li>`:''}</ul><p class="muted">ヒント：レース名と参加者名は、別の行に分けて書くと読み込めます。レース名の行頭に「■」を付けると、確実にレース名として読みます。</p>`;
+  if(r.askPeriod)html+=`<div style="margin:6px 0"><label for="bulkAskPeriod">開催時期（貼り付けた文に書かれていないため、ここに入れてください）</label><input id="bulkAskPeriod" type="text" list="periodList" autocomplete="off" placeholder="例：第1ターン"><div class="actions"><button type="button" data-bulkact="period">この開催時期で確認し直す</button></div></div>`;
   if(r.warns.length)html+=`<ul class="msglist warn">${r.warns.slice(0,30).map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`;
   if(r.recs.length||skippedRows.length){
     const total=r.recs.reduce((c,x)=>c+x.results.length,0);
@@ -1713,6 +1780,14 @@ $('bulkPreview').onclick=()=>{
     // テンプレートの形の行は、選んだ種類で記録する。本編とプレ・オープニングを取り違えないよう、どちらとして記録するかを出す
     const tplKinds=[...new Set([...r.recs.filter(x=>x.tpl),...skippedRows].map(x=>x.kind))];
     if(tplKinds.length)html+=`<p class="warn"><b>この内容は${tplKinds.map(k=>k==='pre'?'【プレ・オープニング】':'【本編】').join('と')}の戦績として記録します。</b>本編とプレ・オープニングは同じ書き方で更新されることがあります。違っていたら、下のボタンで切り替えると、その場で確認し直します。${tplKinds.length===1?`<br><button type="button" data-bulkact="kind" data-kind="${tplKinds[0]==='pre'?'main':'pre'}" style="margin-top:6px">${tplKinds[0]==='pre'?'【本編】':'【プレ・オープニング】'}に切り替えて確認し直す</button>`:''}</p>`;
+    r.recs.forEach((x,i)=>{
+      if(x.total===undefined)return;
+      html+=`<div style="margin:8px 0;border:1px solid var(--border);border-radius:8px;padding:6px 10px"><label for="bulkTotal${i}">行の頭の数字の読み方（${x.race?`${esc(x.period)}　${esc(x.race)}`:`${x.line}行目からの結果`}）</label><select id="bulkTotal${i}" data-bulktotal="${x.line}"><option value="1"${x.total?' selected':''}>ダイスの合計値（大きいほど上位。同じ数字は同着）</option><option value="0"${x.total?'':' selected'}>着順</option></select><p class="muted" style="margin:6px 0 0">この読み方での着順：${x.results.slice(0,30).map(y=>esc(/^\d+$/.test(y.rank)?y.rank+'着':y.rank)+' '+esc(y.name)).join('／')}${x.results.length>30?`／ほか${x.results.length-30}名`:''}</p></div>`;
+    });
+    arrows.forEach((n,k)=>{
+      const [a,b]=arrowName(n),v=bulkPick.names[n];
+      html+=`<div style="margin:8px 0"><label for="bulkArrow${k}">「${esc(n)}」を記録する名前</label><select id="bulkArrow${k}" data-bulkarrow="${esc(n)}"><option value="">${esc(n)}（書かれているまま）</option><option value="1"${v===1?' selected':''}>${esc(b)}（矢印の後ろ）</option><option value="0"${v===0?' selected':''}>${esc(a)}（矢印の前）</option></select></div>`;
+    });
     if(runnerGs.length)html+=`<p class="warn"><b>出走者の名前が書かれていないテンプレートがあります。下の欄の名前を確かめてから取り込んでください（「〜の足取り」の行から読んだ名前は、最初から入っています。テンプレートの上に「【出走者】名前」の行を書くと、入れなくてもよくなります）。</b></p>`+runnerGs.map(g=>{const rg=r.runnerGroups[g]||{line:0,hint:''};return `<div style="margin:6px 0"><label for="bulkRunner${g}">出走者の名前（${rg.line}行目からのテンプレート）</label><input id="bulkRunner${g}" data-bulkrunner="${g}" type="text" value="${esc(rg.hint)}" placeholder="例：ウマ娘A"></div>`}).join('');
     if(skippedRows.length)html+=`<p class="warn"><b>読み飛ばした行（${skippedRows.length}行）：着順も「出走」も書かれていないため、レースではない予定として読み飛ばしました。レースの行があれば、チェックを入れると取り込みます。レース名と着順は、その下の欄で直せます（着順が空なら「${NO_RANK}」）。</b></p><div style="max-height:220px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:4px 8px;margin:4px 0 8px">`+skippedRows.map((x,k)=>`<div style="margin:4px 0;padding-bottom:4px;border-bottom:1px dashed var(--border)"><label style="display:block;font-weight:normal"><input type="checkbox" data-bulkskip="${k}" style="width:auto;margin-right:6px">${esc(x.period)}　${esc(x.race)}${x.runner?`（${esc(x.runner)}）`:''}</label><span class="muted" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-left:22px;font-size:.9em">レース名<input data-bulkskipname="${k}" value="${esc(x.guessRace??x.race)}" style="width:14em;padding:2px 6px" aria-label="取り込むときのレース名">着順<input data-bulkskiprank="${k}" value="${esc(x.guessRank??'')}" placeholder="${NO_RANK}" style="width:6em;padding:2px 6px" aria-label="取り込むときの着順"></span></div>`).join('')+`</div>`;
     if(unnamedN)html+=`<p class="warn"><b>レース名の無い結果が${unnamedN}件あります。下の欄にレース名を入れてから取り込んでください。</b></p><div>`+r.recs.map((x,i)=>x.needsName?`<div style="margin:6px 0"><label for="bulkName${i}">レース名（${esc(x.results.slice(0,3).map(y=>y.name).join('、'))}${x.results.length>3?' ほか':''}）</label><input id="bulkName${i}" data-bulkname="${i}" type="text" placeholder="例：皐月賞"></div>`:'').join('')+`</div>`;
