@@ -65,6 +65,8 @@ section.reg-box{padding:0}
 #tabs button[aria-selected=true]{background:var(--primary);color:var(--primary-text);font-weight:bold}
 details.period-group{border-top:2px solid var(--accent);margin-top:12px;padding-top:6px}
 details.period-group>summary{font-size:16px;font-weight:bold;cursor:pointer;padding:2px 0}
+details.era-group{background:var(--rec-bg);border-radius:10px;margin-top:12px;padding:8px 0}
+details.era-group>summary{font-size:18px;padding:2px 10px}
 button.linkish{background:none;padding:0;color:var(--primary);text-decoration:underline;font-size:inherit}
 @media(max-width:600px){#tabs{position:static}}
 .warn{color:var(--warn)}
@@ -120,6 +122,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <section data-tab="input" id="secForm" class="reg-box"><details id="boxSingle" open>
 <summary id="sumSingle"><span><h2>1レースずつ手で入力する</h2><span class="muted" id="singleNote">着順と名前を1行ずつ入れます</span></span></summary><div class="reg-body">
 <div class="two">
+<div style="grid-column:1/-1"><label for="era">年・階級の区分け（任意。例：1年目、シニア級）</label><input id="era" type="text" list="eraList" autocomplete="off"></div>
 <div><label for="period">開催時期（例：第3ターン）</label><input id="period" type="text" list="periodList" autocomplete="off"></div>
 <div><label for="race">レース名（例：皐月賞）</label><input id="race" type="text" list="raceList" autocomplete="off"></div>
 </div>
@@ -127,7 +130,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <select id="periodKind"><option value="main">本編</option><option value="pre">プレ・オープニング</option></select>
 <label for="raceType">レースの区分（種類がプレ・オープニングのときは、区分もプレ・オープニングになります）</label>
 <select id="raceType"><option>対象レース</option><option>対象外レース</option><option>海外レース</option><option hidden>プレ・オープニング</option></select>
-<datalist id="periodList"></datalist><datalist id="raceList"></datalist><datalist id="nameList"></datalist>
+<datalist id="eraList"></datalist><datalist id="periodList"></datalist><datalist id="raceList"></datalist><datalist id="nameList"></datalist>
 <label>着順表</label>
 <div class="row row-head"><span>着順</span><span>名前</span><span>備考（任意）</span><span></span></div>
 <div id="rows"></div>
@@ -201,6 +204,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 </details>
 <div class="actions"><button id="bulkSampleThread" type="button">見本を入れる（スレの結果）</button><button id="bulkSample" type="button">見本を入れる（戦績出力のテキストの形）</button></div>
 <div class="two">
+<div style="grid-column:1/-1"><label for="bulkEra">年・階級の区分け（任意。何年もあるキャンペーンで、どの年の結果かを入れます）</label><input id="bulkEra" type="text" list="eraList" autocomplete="off" placeholder="例：1年目、シニア級"></div>
 <div><label for="bulkPeriod">開催時期の指定がないときの開催時期（任意）</label><input id="bulkPeriod" type="text" placeholder="例：第1ターン"></div>
 <div><label for="bulkKind">種類の指定がないとき</label><select id="bulkKind"><option value="main">本編</option><option value="pre">プレ・オープニング</option></select></div>
 <div><label for="bulkType">区分の指定がないとき（本編の記録に使います）</label><select id="bulkType"><option>対象レース</option><option>対象外レース</option><option>海外レース</option></select></div>
@@ -217,6 +221,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <h2>記録の一覧</h2>
 <div class="two">
 <div><label for="listKind">時期の種類で絞り込む</label><select id="listKind"><option value="__all">すべて</option><option value="pre">プレ・オープニング</option><option value="main">本編</option></select></div>
+<div id="listEraBox" hidden><label for="listEra">年・階級の区分けで絞り込む</label><select id="listEra"></select></div>
 <div><label for="listPeriod">開催時期で絞り込む</label><select id="listPeriod"></select></div>
 <div><label for="listQuery">名前・レース名で探す</label><input id="listQuery" type="text" placeholder="例：ウマ娘A、皐月賞"></div>
 </div>
@@ -227,9 +232,10 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 
 <section data-tab="output">
 <h2>戦績出力</h2>
-<p class="muted" style="margin-top:0">掲示板に貼るテキストを作ります。いちばん下から、ExcelやGoogleスプレッドシートで開けるファイルにも書き出せます。どちらも、下の「出力する範囲」と「出力する開催時期」で選んだ記録が対象です。</p>
+<p class="muted" style="margin-top:0">掲示板に貼るテキストを作ります。いちばん下から、ExcelやGoogleスプレッドシートで開けるファイルにも書き出せます。どちらも、下の「出力する範囲」と「出力する開催時期」で選んだ記録が対象です（年・階級の区分けを使っていれば、「出力する年・階級の区分け」でも選べます）。</p>
 <div class="two">
 <div><label for="outKind">出力する範囲</label><select id="outKind"><option value="__all">すべて（プレ・オープニング＋本編）</option><option value="pre">プレ・オープニングのみ</option><option value="main">本編のみ</option></select></div>
+<div id="outEraBox" hidden><label for="outEra">出力する年・階級の区分け</label><select id="outEra"></select></div>
 <div><label for="outPeriod">出力する開催時期</label><select id="outPeriod"></select></div>
 <div><label for="outTitle">見出し（任意）</label><input id="outTitle" type="text" placeholder="例：○○杯キャンペーン 戦績"></div>
 </div>
@@ -260,6 +266,13 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <h2>開催時期の並び順・開催時期名の変更</h2>
 <p class="muted">出力は、ここに並んでいる順になります。同じ開催時期の中は、対象レース→対象外レース→海外レースの順です。</p>
 <div id="periodManage"></div>
+</section>
+
+<section data-tab="manage">
+<h2>年・階級の区分け（任意）</h2>
+<p class="muted">何年もあるキャンペーンで、「1年目」「シニア級」「第2部」などの好きな呼び方で戦績を分けられます。1年だけなら、使わなくて大丈夫です。記録一覧と出力は、ここに並んでいる順になります。</p>
+<div id="eraManage"></div>
+<div id="eraStatus" class="status"></div>
 </section>
 
 <section data-tab="manage">
@@ -339,6 +352,27 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <li>名前が空の行は、保存されません。</li>
 <li>備考には、合計ポイントやひとことなどを自由に書けます。出力に含めるかは、「戦績出力」で選べます。</li>
 </ul>
+</details>
+
+<details><summary>何年もあるキャンペーンの戦績を分ける（年・階級の区分け）</summary>
+<p>同じ「7月前半」が何年分もあるキャンペーンでは、「<b>年・階級の区分け</b>」を使うと、年ごとの戦績がまざりません。1年だけのキャンペーンなら、空のままで大丈夫です。</p>
+<ul>
+<li><b>呼び方は自由です。</b>「1年目」「シニア級」「第2部」などを、「記録入力」の「年・階級の区分け」に入れます。記録には「2年目 7月前半」の形で残ります。</li>
+<li><b>まとめて取り込むとき:</b> 1年分ずつ貼るなら、「年・階級の区分け」に「1年目」などを入れて「内容を確認する」を押します。何年分かを一度に貼るなら、下の例のように年の行を書くと、その下の時期が年ごとに分かれます。「2年目 7月前半」のように時期の頭に書いても読めます。</li>
+<li><b>記録一覧:</b> 年ごとの見出しで開け閉めできます。「年・階級の区分けで絞り込む」で、1年分だけ、または「すべて（通算）」を選べます。</li>
+<li><b>戦績出力:</b> 「出力する年・階級の区分け」で、1年分だけのテキストやファイルを作れます。</li>
+<li><b>前からある記録に付ける:</b> 「設定・保存」タブの「年・階級の区分け」で、区分けの付いていない本編の記録に、まとめて付けられます。並び順や呼び方も、ここで変えられます。</li>
+</ul>
+<pre class="sample">1年目
+7月前半
+サンプル記念
+1着　ウマ娘A
+
+2年目
+7月前半
+サンプル記念
+1着　ウマ娘B</pre>
+<p class="muted">注意：年を書かずに何年分かを取り込むと、同じ時期・同じレース名は同じ記録として扱われます。すでにまざってしまった記録は、自動では分けられないので、「記録一覧」の「編集」で直してください。</p>
 </details>
 
 <details><summary>プレ・オープニングと本編の違い</summary>
@@ -437,6 +471,7 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');document.do
 <ul>
 <li>開催時期・レース名・キャラクター名が、入力の候補に出ます。</li>
 <li>「記録入力」の「出走予定から名前を入れる」で、そのレースの出走者が、着順表に入ります（着順は、あとで直してください）。</li>
+<li>同じ名前の開催時期が何年分もあるときは、「1年目」「2年目」や「クラシック級」「シニア級」の区分けに自動で分けます。階級で分かれるのは、マネージャーでアプリの日程を使い、「第1ターンの階級」を決めてあるときです。前に取り込んだデータは、もう一度取り込むと分かれます。</li>
 </ul>
 <p>マネージャー側のデータは、変わりません。</p>
 </details>
@@ -482,13 +517,73 @@ const $=id=>document.getElementById(id);
 // db.periods : 開催時期名の並び順
 // db.records : [{id,period,race,results:[{rank,name,note}]}]
 // db.mgr     : マネージャーから取り込んだ候補 {turns,races,names,entries:[{turn,race,name}]}
-function emptyDb(){return {version:1,periods:[],records:[],mgr:null,members:[]}}
+function emptyDb(){return {version:1,periods:[],records:[],mgr:null,members:[],eras:[]}}
 function uniqStrings(a){return [...new Set((Array.isArray(a)?a:[]).map(x=>String(x??'').trim()).filter(Boolean))]}
 const TYPES=['対象レース','対象外レース','海外レース'];
 // プレ・オープニングの記録の区分。保存データの type は変えず（対象レースなどのまま）、表示・出力のときに種類から決める。
 // こうすると、古い版で開いても記録はそのまま読め、あとで種類を本編に変えたときは元の区分に戻る。
 const PRE_TYPE='プレ・オープニング';
 const typeOf=r=>r.kind==='pre'?PRE_TYPE:r.type;
+// ---- 年・階級の区分け ----
+// db.eras：区分けの呼び方の並び（例 ['1年目','2年目']）。無ければ、今までどおり分けない。
+// 記録には区分けの項目を足さず、開催時期の名前の頭に付けて「2年目 7月前半」の形で持つ
+// （古い版で開いても、コピーを貼り戻しても、年が消えないように）。画面で分けるときは splitEra で頭を読む。
+const CLASS_ERA_RE=/^(ジュニア|クラシック|シニア)(?:級|期)?$/u;
+// 時期の名前の頭に書かれた、年・階級らしい言葉（「1年目 7月前半」「シニア級2年目 7月前半」「クラシック11月後半」）
+const OWN_ERA_RE=/^(?:(?:ジュニア|クラシック|シニア)(?:級|期)?(?:[\s　]*[0-9]+年目)?|[0-9]+年目)(?=[\s　]|[0-9]{1,2}月|第[0-9]+ターン)/u;
+const cleanEra=v=>z2h(String(v??'')).replace(/[\s　]+/gu,' ').trim();
+// 「シニア級」「シニア期」「シニア」は同じ区分けとして読む
+const eraForms=e=>{const m=e.match(CLASS_ERA_RE);return m?[m[1]+'級',m[1]+'期',m[1]]:[e]};
+const findEra=(name,eras=db.eras)=>eras.find(e=>e===name||eraForms(e).includes(name));
+const detectEra=p=>{const m=z2h(p).match(OWN_ERA_RE);return m?cleanEra(m[0]).replace(CLASS_ERA_RE,'$1級'):''};
+// 開催時期の名前を、区分けと残りに分ける（「2年目 7月前半」→ 2年目・7月前半）。使っている区分けで始まらなければ null
+function splitEra(period,eras=db.eras){
+  const p=z2h(period);
+  for(const e of [...eras].sort((a,b)=>b.length-a.length))for(const f of eraForms(e)){
+    if(!p.startsWith(f))continue;
+    const rest=period.slice(f.length);
+    // すき間なしで続くのは「○月」「第○ターン」だけ（区分け「1」が「11月」の頭に当たらないように、数字で終わる区分けは除く）
+    if(!/^[\s　]/u.test(rest)&&!(/^(?:[0-9]{1,2}月|第[0-9]+ターン)/u.test(z2h(rest))&&!/[0-9]$/.test(f)))continue;
+    if(rest.trim())return {era:e,rest:rest.trim()};
+  }
+  return null;
+}
+// 書き方が少し違うだけの同じ時期（「2年目7月前半」と「2年目 7月前半」）を、すでにある書き方にそろえる
+function canonPeriod(period,eras=db.eras){
+  const s=splitEra(period,eras);if(!s)return period;
+  const k=t=>z2h(t).replace(/[\s　]/gu,'');
+  return db.periods.find(q=>{const t=splitEra(q,eras);return t&&t.era===s.era&&k(t.rest)===k(s.rest)})||`${s.era} ${s.rest}`;
+}
+// 開催時期に区分けを付ける。すでに年どうし・階級どうしの別の区分けが書かれている時期は、そちらを優先してそのままにする
+function withEra(period,era){
+  if(!era||!period)return canonPeriod(period);
+  const eras=[...new Set([...db.eras,era])],own=detectEra(period),isClass=t=>/^(?:ジュニア|クラシック|シニア)/u.test(t),isYear=t=>/年目$/u.test(t);
+  if(splitEra(period,eras)||(own&&((isClass(own)&&isClass(era))||(isYear(own)&&isYear(era)))))return canonPeriod(period,eras);
+  return canonPeriod(`${era} ${period}`,eras);
+}
+// 区分けを使い始める。「○年目」どうし・階級どうしは、年の順になる場所へ入れる（それ以外はいちばん後ろ）
+function eraOrder(e){
+  let m=e.match(/^([0-9]+)年目$/u);if(m)return ['y',Number(m[1])];
+  m=e.match(/^(ジュニア|クラシック|シニア)(?:級|期)?(?:[\s　]*([0-9]+)年目)?$/u);
+  return m?['c',['ジュニア','クラシック','シニア'].indexOf(m[1])*100+(Number(m[2])||1)]:null;
+}
+function addEra(name){
+  if(!name||findEra(name))return;
+  const o=eraOrder(name),i=o?db.eras.findIndex(e=>{const x=eraOrder(e);return x&&x[0]===o[0]&&x[1]>o[1]}):-1;
+  db.eras.splice(i<0?db.eras.length:i,0,name);
+}
+const NO_ERA='区分けなし';
+// 記録に付いている区分け（並び順）。1つも無ければ、一覧・出力は今までどおりで、絞り込みの欄も出さない
+function usedEras(){const u=new Set(db.records.map(r=>splitEra(r.period)?.era).filter(Boolean));return db.eras.filter(e=>u.has(e))}
+// 絞り込みの欄を作る（値は __all／__none／e:区分け）。一致するかは eraHit で見る
+function drawEraSelect(id){
+  const used=usedEras(),sel=$(id),cur=sel.value||'__all',none=used.length&&db.records.some(r=>!splitEra(r.period));
+  const opts=[['__all','すべて（通算）'],...used.map(e=>['e:'+e,e]),...(none?[['__none',NO_ERA]]:[])];
+  $(id+'Box').hidden=!used.length;
+  sel.innerHTML=opts.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('');
+  sel.value=opts.some(([v])=>v===cur)?cur:'__all';
+}
+const eraHit=(g,v)=>!v||v==='__all'||(v==='__none'?!g.era:'e:'+g.era===v);
 let db=load();
 let editingId=null;
 let inputMode='single'; // 記録入力で開いている欄（single：1レースずつ／bulk：まとめて取り込む／none：両方畳む）
@@ -521,6 +616,7 @@ function normalize(o){
   d.records.forEach(r=>{if(!d.periods.includes(r.period))d.periods.push(r.period)});
   d.mgr=normalizeMgr(o.mgr);
   d.members=uniqStrings(o.members);
+  d.eras=uniqStrings(o.eras);
   return d;
 }
 // マネージャーから取り込んだ候補を、使う形（配列・文字）にそろえる。形がおかしいと、画面が開けなくなるため。
@@ -565,9 +661,9 @@ const ROW_SEP='／';
 // 並び順：プレ・オープニングが先、そのあとに本編。同じ種類の中は、設定した開催時期の順です。
 function groupsList(){
   const map=new Map();
-  db.records.forEach(r=>{const k=r.kind+'|'+r.period;if(!map.has(k))map.set(k,{kind:r.kind,period:r.period,key:k})});
+  db.records.forEach(r=>{const k=r.kind+'|'+r.period;if(!map.has(k))map.set(k,{kind:r.kind,period:r.period,key:k,era:splitEra(r.period)?.era||''})});
   const idx=g=>{const i=db.periods.indexOf(g.period);return i<0?1e9:i};
-  const all=[...map.values()].sort((a,b)=>idx(a)-idx(b));
+  const all=[...map.values()].sort((a,b)=>db.eras.indexOf(a.era)-db.eras.indexOf(b.era)||idx(a)-idx(b)); // 区分けの順（付いていない時期が先）→ 開催時期の順
   return [...all.filter(g=>g.kind==='pre'),...all.filter(g=>g.kind!=='pre')];
 }
 
@@ -609,7 +705,12 @@ $('race').addEventListener('change',()=>{const t=db.mgr?.raceTypes?.[$('race').v
 $('fillEntries').onclick=()=>{
   const p=$('period').value.trim(),r=$('race').value.trim();
   if(!p||!r)return setStatus('recStatus','先に開催時期とレース名を入力してください。',true);
-  const hit=(db.mgr?.entries||[]).filter(e=>e.turn===p&&e.race===r);const names=hit.map(e=>e.name);
+  const era=cleanEra($('era').value),full=withEra(p,findEra(era)||era);
+  const hit=(db.mgr?.entries||[]).filter(e=>e.race===r&&(e.turn===full||(!era&&splitEra(e.turn)?.rest===p)));const names=hit.map(e=>e.name);
+  // 区分けが空で、同じ名前の時期が何年分もあるとき：1つに決まればその区分けを入れ、決まらなければ選んでもらう（別の年の出走者を混ぜない）
+  const hitEras=[...new Set(hit.map(e=>splitEra(e.turn)?.era||''))];
+  if(hitEras.length>1)return setStatus('recStatus',`この開催時期・レースの出走予定は、${hitEras.map(e=>`「${e||NO_ERA}」`).join('')}にあります。「年・階級の区分け」を入れてから、もう一度押してください。`,true);
+  if(!era&&hitEras[0]&&!splitEra(p))$('era').value=hitEras[0];
   if(hit.length)setFormType(hit[0].type);
   if(!names.length)return setStatus('recStatus','マネージャーの出走予定に、この開催時期・レースの組み合わせは見つかりませんでした。',true);
   const have=new Set(rowsData.map(x=>x.name.trim()).filter(Boolean));
@@ -631,7 +732,8 @@ function savedMessage(rec,before){
   return `「${rec.period}／${rec.race}」を保存しました。${who}${before!=null&&before!==n?`（編集前は${before}人）`:''}。`;
 }
 $('saveRec').onclick=()=>{
-  const period=$('period').value.trim(),race=$('race').value.trim();
+  const race=$('race').value.trim(),typedEra=cleanEra($('era').value),era=findEra(typedEra)||typedEra;
+  let period=$('period').value.trim();
   // 保存したあとの空の入力欄で押したときは、エラーにせず、保存済みであることを知らせる
   if(!editingId&&!race&&!rowsData.some(r=>r.name.trim())&&lastSavedMsg)return setStatus('recStatus',`${lastSavedMsg}入力欄は、次の記録のために空にしてあります。`);
   if(!period)return setStatus('recStatus','開催時期を入力してください。',true);
@@ -641,8 +743,15 @@ $('saveRec').onclick=()=>{
   if(!results.length)return setStatus('recStatus','名前が入った行がありません。',true);
   if(results.some(r=>!r.rank))return setStatus('recStatus','着順が空の行があります。',true);
   const kind=$('periodKind').value;
+  // 区分けの欄と違う年・階級が、開催時期にも書かれているときは、どちらか分からないので直してもらう
+  if(era){
+    const full=withEra(period,era),own=splitEra(full,[...new Set([...db.eras,era])]);
+    if(!own||own.era!==era)return setStatus('recStatus',`開催時期「${period}」に、「${era}」とは別の年・階級が書かれています。「年・階級の区分け」か「開催時期」のどちらかを直してください。`,true);
+    period=full;
+  }else period=canonPeriod(period);
   const dup=db.records.find(x=>x.period===period&&x.race===race&&x.kind===kind&&x.id!==editingId);
   if(dup&&!confirm(`「${period}」の「${race}」はすでに記録があります。別の記録として追加しますか？`))return;
+  addEra(era);
   if(!db.periods.includes(period))db.periods.push(period);
   // 編集中の記録が、取り込みの取り消しなどで消えていたときは、新しい記録として保存する
   const rec=editingId?db.records.find(x=>x.id===editingId):null;
@@ -658,15 +767,15 @@ $('saveRec').onclick=()=>{
   if(rec){
     showTab('list');setStatus('listStatus',msg);
     const el=[...document.querySelectorAll('[data-recid]')].find(x=>x.dataset.recid===rec.id);
-    if(el){el.classList.add('just-saved');el.scrollIntoView({block:'center'});setTimeout(()=>el.classList.remove('just-saved'),4000)}
+    if(el){const box=el.closest('.era-group');if(box)box.open=true;el.classList.add('just-saved');el.scrollIntoView({block:'center'});setTimeout(()=>el.classList.remove('just-saved'),4000)}
   }
 };
 const SINGLE_NOTE='着順と名前を1行ずつ入れます';
 function resetForm(keepPeriod){
   if(editingId){openInputBox(inputMode);$('singleNote').textContent=SINGLE_NOTE} // 編集のために開いた欄を、元の開け閉めに戻す
-  const p=$('period').value;
+  const p=$('period').value,era=$('era').value;
   editingId=null;rowsData=[{rank:'1',name:'',note:''}];
-  $('race').value='';$('period').value=keepPeriod?p:'';if(!keepPeriod)$('periodKind').value='main';formType='対象レース';if($('periodKind').value!=='pre')$('raceType').value='対象レース';syncRaceType();
+  $('race').value='';$('period').value=keepPeriod?p:'';$('era').value=keepPeriod?era:'';if(!keepPeriod)$('periodKind').value='main';formType='対象レース';if($('periodKind').value!=='pre')$('raceType').value='対象レース';syncRaceType();
   $('cancelEdit').style.display='none';$('saveRec').textContent='この記録を保存';
   $('secForm').classList.remove('editing');
   drawRows();
@@ -676,38 +785,54 @@ $('cancelEdit').onclick=()=>{resetForm(false);setStatus('recStatus','')};
 // ---- 一覧 ----
 // 記録一覧の絞り込み（種類・開催時期・名前やレース名の検索）に合う記録を、開催時期ごとに返す
 function listShownGroups(){
-  const per=$('listPeriod').value||'__all',q=$('listQuery').value.trim().toLowerCase(),lk=$('listKind').value;
+  const per=$('listPeriod').value||'__all',q=$('listQuery').value.trim().toLowerCase(),lk=$('listKind').value,era=$('listEra').value;
   const hit=r=>!q||r.race.toLowerCase().includes(q)||r.results.some(x=>x.name.toLowerCase().includes(q));
-  return groupsList().filter(g=>(lk==='__all'||g.kind===lk)&&(per==='__all'||g.period===per))
+  return groupsList().filter(g=>(lk==='__all'||g.kind===lk)&&(per==='__all'||g.period===per)&&eraHit(g,era))
     .map(g=>({g,recs:recordsOf(g).filter(hit)})).filter(o=>o.recs.length);
 }
+// 記録一覧で閉じた区分け（種類|区分け）。一覧を描き直しても閉じたままにする（保存はしない）
+const closedEras=new Set();
 function drawList(){
+  drawEraSelect('listEra');
   const sel=$('listPeriod'),cur=sel.value||'__all';
   const lk=$('listKind').value;
-  const all=groupsList().filter(g=>lk==='__all'||g.kind===lk);
+  const all=groupsList().filter(g=>(lk==='__all'||g.kind===lk)&&eraHit(g,$('listEra').value));
   const names=[...new Set(all.map(g=>g.period))];
   sel.innerHTML='<option value="__all">すべて</option>'+names.map(p=>`<option value="${esc(p)}">${esc(p)}</option>`).join('');
   sel.value=names.includes(cur)||cur==='__all'?cur:'__all';
   if(!db.records.length){$('recList').innerHTML='<p class="muted">まだ記録がありません。</p>';$('listCount').textContent='';return}
-  let total=0,html='';
-  listShownGroups().forEach(({g,recs})=>{total+=recs.length;
-    html+=`<details class="period-group" open><summary>${esc(g.period)}　<span class="pill">${KIND_LABEL[g.kind]}</span>　<span class="muted">（${recs.length}件）</span></summary>${recs.map(r=>`<div class="rec" data-recid="${esc(r.id)}"><b>${esc(r.race)}</b> <span class="muted">［${esc(typeOf(r))}］</span>
+  let total=0,html='',last=null;
+  const shown=listShownGroups(),byEra=usedEras().length>0,eraKey=g=>g.kind+'|'+g.era;
+  const narrowed=!!$('listQuery').value.trim()||sel.value!=='__all'||$('listEra').value!=='__all'; // 絞り込み中は、見つけた記録が隠れないよう開いて出す
+  shown.forEach(({g,recs})=>{total+=recs.length;
+    if(byEra&&eraKey(g)!==last){
+      if(last!==null)html+='</details>';
+      last=eraKey(g);const n=shown.reduce((c,o)=>c+(eraKey(o.g)===last?o.recs.length:0),0);
+      html+=`<details class="era-group" data-era="${esc(last)}"${!narrowed&&closedEras.has(last)?'':' open'}><summary>${esc(g.era||(g.kind==='pre'?KIND_LABEL.pre:NO_ERA))}　<span class="muted">（${n}件）</span></summary>`;
+    }
+    html+=`<details class="period-group" open><summary>${esc(byEra&&splitEra(g.period)?.rest||g.period)}　<span class="pill">${KIND_LABEL[g.kind]}</span>　<span class="muted">（${recs.length}件）</span></summary>${recs.map(r=>`<div class="rec" data-recid="${esc(r.id)}"><b>${esc(r.race)}</b> <span class="muted">［${esc(typeOf(r))}］</span>
 <ol${r.results.length>=WRAP_FROM?' class="wrap"':''}>${sortedResults(r.results).map(x=>`<li>${esc(rankLabel(x.rank))}　${esc(x.name)}${x.note?`<span class="muted nt">（${esc(x.note)}）</span>`:''}</li>`).join('')}</ol>
 <button class="small" data-edit="${esc(r.id)}">編集</button> <button class="small danger" data-rm="${esc(r.id)}">削除</button></div>`).join('')}</details>`;
   });
+  if(last!==null)html+='</details>';
   $('recList').innerHTML=html||'<p class="muted">条件に合う記録はありません。</p>';
   $('listCount').textContent=`表示 ${total}件／全${db.records.length}件`;
 }
 $('listPeriod').addEventListener('change',drawList);
 $('listKind').addEventListener('change',drawList);
+$('listEra').addEventListener('change',drawList);
 $('listQuery').addEventListener('input',drawList);
-$('listOpenAll').onclick=()=>document.querySelectorAll('#recList details').forEach(d=>d.open=true);
-$('listCloseAll').onclick=()=>document.querySelectorAll('#recList details').forEach(d=>d.open=false);
+$('listOpenAll').onclick=()=>{closedEras.clear();document.querySelectorAll('#recList details').forEach(d=>d.open=true)};
+$('listCloseAll').onclick=()=>document.querySelectorAll('#recList details').forEach(d=>{d.open=false;if(d.dataset.era)closedEras.add(d.dataset.era)});
+$('recList').addEventListener('click',e=>{
+  const d=e.target.closest&&e.target.closest('summary')?.parentNode;if(!d||!d.dataset||!d.dataset.era)return;
+  if(d.open)closedEras.add(d.dataset.era);else closedEras.delete(d.dataset.era); // 押した時点では、まだ開け閉めする前の状態
+});
 $('recList').addEventListener('click',e=>{
   const ed=e.target.dataset.edit,rm=e.target.dataset.rm;
   if(ed){
     const r=db.records.find(x=>x.id===ed);if(!r)return;
-    editingId=r.id;$('period').value=r.period;$('race').value=r.race;$('periodKind').value=r.kind;formType=r.type;$('raceType').value=r.type;syncRaceType();
+    const sp=splitEra(r.period);editingId=r.id;$('era').value=sp?sp.era:'';$('period').value=sp?sp.rest:r.period;$('race').value=r.race;$('periodKind').value=r.kind;formType=r.type;$('raceType').value=r.type;syncRaceType();
     rowsData=r.results.map(x=>({...x}));drawRows();
     $('cancelEdit').style.display='';$('saveRec').textContent='変更を保存';
     $('singleNote').textContent=`「${r.period}／${r.race}」を編集中です`;openInputBox('single'); // 畳んであっても編集の欄が見えるように開く（覚えた開け閉めは変えない）
@@ -730,7 +855,7 @@ const SHEET_HEAD_ALL=['時期の種類','開催時期','区分','レース名','
 const sheetHead=()=>$('outNote').checked?SHEET_HEAD_ALL:SHEET_HEAD_ALL.slice(0,-1);
 function outputGroups(){
   const sel=$('outPeriod').value,ok=$('outKind').value;
-  return groupsList().filter(g=>(sel==='__all'||g.period===sel)&&(ok==='__all'||g.kind===ok)).map(g=>({g,recs:recordsOf(g)})).filter(o=>o.recs.length);
+  return groupsList().filter(g=>(sel==='__all'||g.period===sel)&&(ok==='__all'||g.kind===ok)&&eraHit(g,$('outEra').value)).map(g=>({g,recs:recordsOf(g)})).filter(o=>o.recs.length);
 }
 function sheetRows(){
   const rows=[],withNote=$('outNote').checked;
@@ -803,7 +928,7 @@ $('dlCsv').onclick=()=>exportSheet('csv');
 // ---- 戦績出力（テキスト） ----
 function buildText(){
   const sel=$('outPeriod').value,withNote=$('outNote').checked,withPeriod=$('outSortPeriod').checked,withType=$('outTypeHead').checked,withKind=$('outKindHead').checked,ok=$('outKind').value,title=$('outTitle').value.trim(),perLine=Math.max(1,Number($('outPerLine').value)||1);
-  const gs=groupsList().filter(g=>(sel==='__all'||g.period===sel)&&(ok==='__all'||g.kind===ok));
+  const gs=groupsList().filter(g=>(sel==='__all'||g.period===sel)&&(ok==='__all'||g.kind===ok)&&eraHit(g,$('outEra').value));
   const out=[];
   if(title)out.push(title,'');
   let lastKind=null;
@@ -826,8 +951,9 @@ function buildText(){
   return out.join('\n');
 }
 function drawOutput(){
+  drawEraSelect('outEra');
   const cur=$('outPeriod').value||'__all',ok=$('outKind').value;
-  const names=[...new Set(groupsList().filter(g=>ok==='__all'||g.kind===ok).map(g=>g.period))];
+  const names=[...new Set(groupsList().filter(g=>(ok==='__all'||g.kind===ok)&&eraHit(g,$('outEra').value)).map(g=>g.period))];
   $('outPeriod').innerHTML='<option value="__all">すべて</option>'+names.map(p=>`<option value="${esc(p)}">${esc(p)}</option>`).join('');
   $('outPeriod').value=names.includes(cur)||cur==='__all'?cur:'__all';
   $('outText').value=buildText();
@@ -838,6 +964,7 @@ try{const v=localStorage.getItem(PERLINEKEY);if(v&&[...$('outPerLine').options].
 $('outPerLine').addEventListener('change',()=>{try{localStorage.setItem(PERLINEKEY,$('outPerLine').value)}catch{}});
 ['outPeriod','outTitle','outNote','outSortPeriod','outTypeHead','outKindHead','outPerLine'].forEach(id=>$(id).addEventListener('input',()=>{$('outText').value=buildText()}));
 $('outKind').addEventListener('change',drawOutput);
+$('outEra').addEventListener('change',drawOutput);
 $('copyText').onclick=async()=>{
   const t=$('outText').value;if(!t)return setStatus('outStatus','出力するテキストがありません。',true);
   try{await navigator.clipboard.writeText(t);setStatus('outStatus','コピーしました。')}
@@ -859,7 +986,7 @@ function drawPeriodManage(){
   const gs=groupsList();
   if(!gs.length){$('periodManage').innerHTML='<p class="muted">記録を保存すると、ここに開催時期が並びます。</p>';return}
   $('periodManage').innerHTML=gs.map((g,i)=>{
-    const canUp=i>0&&gs[i-1].kind===g.kind,canDown=i<gs.length-1&&gs[i+1].kind===g.kind;
+    const near=o=>o&&o.kind===g.kind&&o.era===g.era,canUp=near(gs[i-1]),canDown=near(gs[i+1]); // 区分けをまたぐ並びは、下の「年・階級の区分け」で決める
     return `<div style="display:flex;gap:6px;align-items:center;margin:4px 0;flex-wrap:wrap"><span style="min-width:140px">${esc(g.period)}</span>
 <select data-kind="${i}" style="width:auto" aria-label="記録の種類"><option value="main" ${g.kind==='main'?'selected':''}>本編</option><option value="pre" ${g.kind==='pre'?'selected':''}>プレ・オープニング</option></select>
 <button class="small" data-up="${i}" ${canUp?'':'disabled'}>↑</button><button class="small" data-down="${i}" ${canDown?'':'disabled'}>↓</button><button class="small" data-ren="${i}">名前を変える</button></div>`}).join('');
@@ -890,10 +1017,59 @@ $('periodManage').addEventListener('click',e=>{
   }
 });
 
+// ---- 年・階級の区分けの管理 ----
+// 区分けも、年・階級らしい言葉も付いていない本編の記録
+const noEraRecords=()=>db.records.filter(r=>r.kind==='main'&&!splitEra(r.period)&&!detectEra(r.period));
+// 時期の名前の頭に書いてあるのに、まだ区分けとして使っていない言葉
+const foundEras=()=>{const out=[];db.records.forEach(r=>{const e=splitEra(r.period)?'':detectEra(r.period);if(e&&!findEra(e,out))out.push(e)});return out};
+// 記録・並び順・マネージャーの候補にある開催時期の名前を、まとめて書き換える
+function mapPeriods(f){
+  db.records.forEach(r=>{r.period=f(r.period)});
+  db.periods=[...new Set(db.periods.map(f))];
+  if(db.mgr){db.mgr.turns=db.mgr.turns.map(f);db.mgr.entries.forEach(e=>{e.turn=f(e.turn)})}
+}
+function drawEraManage(){
+  const n=e=>db.records.filter(r=>splitEra(r.period)?.era===e).length,none=noEraRecords().length,found=foundEras();
+  let html=db.eras.map((e,i)=>`<div style="display:flex;gap:6px;align-items:center;margin:4px 0;flex-wrap:wrap"><span style="min-width:140px">${esc(e)} <span class="muted">（${n(e)}件）</span></span>
+<button class="small" data-eraup="${i}" ${i?'':'disabled'}>↑</button><button class="small" data-eradown="${i}" ${i<db.eras.length-1?'':'disabled'}>↓</button><button class="small" data-eraren="${i}">名前を変える</button><button class="small" data-eraoff="${i}">この区分けをやめる</button></div>`).join('')
+    ||'<p class="muted">まだ使っていません。「記録入力」の「年・階級の区分け」に入れて保存すると、ここに並びます。</p>';
+  if(found.length)html+=`<p class="muted" style="margin:12px 0 4px">開催時期の名前に「${found.map(esc).join('」「')}」が書かれている記録があります。</p><button type="button" data-erafind="1">書いてある年・階級で分ける</button>`;
+  if(none)html+=`<label for="eraAssign">区分けの付いていない本編の記録（${none}件）に、まとめて付ける</label><div class="actions" style="margin-top:4px"><input id="eraAssign" type="text" list="eraList" autocomplete="off" placeholder="例：1年目" style="max-width:240px"><button type="button" data-eraassign="1">まとめて付ける</button></div>`;
+  $('eraManage').innerHTML=html;
+}
+$('eraManage').addEventListener('click',ev=>{
+  const d=ev.target.dataset;let msg='';
+  const swap=(i,j)=>{[db.eras[i],db.eras[j]]=[db.eras[j],db.eras[i]]};
+  if(d.eraup!==undefined)swap(+d.eraup,+d.eraup-1);
+  else if(d.eradown!==undefined)swap(+d.eradown,+d.eradown+1);
+  else if(d.eraren!==undefined){
+    const old=db.eras[+d.eraren],nw=cleanEra(prompt('新しい呼び方を入力してください',old));
+    if(!nw||nw===old)return;
+    if(findEra(nw,db.eras.filter(e=>e!==old)))return setStatus('eraStatus',`「${nw}」は、すでに使っています。別の呼び方にしてください。`,true);
+    mapPeriods(p=>{const s=splitEra(p);return s&&s.era===old?`${nw} ${s.rest}`:p});
+    db.eras[+d.eraren]=nw;msg=`「${old}」を「${nw}」に変えました。`;
+  }else if(d.eraoff!==undefined){
+    const e=db.eras[+d.eraoff];
+    if(!confirm(`「${e}」で分けるのをやめます。記録は消えません（開催時期の名前に「${e}」が付いたまま残ります）。よろしいですか？`))return;
+    db.eras.splice(+d.eraoff,1);msg=`「${e}」で分けるのをやめました。`;
+  }else if(d.erafind){const f=foundEras();f.forEach(addEra);msg=`「${f.join('」「')}」で分けました。`}
+  else if(d.eraassign){
+    const t=cleanEra($('eraAssign').value),era=findEra(t)||t,list=noEraRecords();
+    if(!era)return setStatus('eraStatus','付ける区分け（例：1年目）を入れてください。',true);
+    if(!confirm(`区分けの付いていない本編の記録 ${list.length}件に、「${era}」を付けます。よろしいですか？`))return;
+    addEra(era);
+    list.forEach(r=>{const old=r.period;r.period=withEra(old,era);if(!db.periods.includes(r.period))db.periods.splice(db.periods.indexOf(old)+1,0,r.period)});
+    const used=new Set(db.records.map(r=>r.period));db.periods=db.periods.filter(p=>used.has(p)||splitEra(p)||detectEra(p));
+    msg=`${list.length}件に「${era}」を付けました。`;
+  }else return;
+  save();renderAll();setStatus('eraStatus',msg);
+});
+
 // ---- 候補（datalist） ----
 function drawLists(){
   const uniq=a=>[...new Set(a.filter(Boolean))];
-  const periods=uniq([...(db.mgr?.turns||[]),...db.periods]);
+  const periods=uniq([...(db.mgr?.turns||[]),...db.periods].map(p=>splitEra(p)?.rest||p)); // 区分けは別の欄で入れるので、候補には付けない
+  $('eraList').innerHTML=db.eras.map(x=>`<option value="${esc(x)}">`).join('');
   const races=uniq([...(db.mgr?.races||[]),...db.records.map(r=>r.race)]);
   const names=uniq([...db.members,...(db.mgr?.names||[]),...db.records.flatMap(r=>r.results.map(x=>x.name))]);
   $('periodList').innerHTML=periods.map(x=>`<option value="${esc(x)}">`).join('');
@@ -904,6 +1080,27 @@ function drawLists(){
 }
 
 // ---- マネージャーJSON取り込み ----
+// 同じ名前のターンが何回もあるとき（何年分もあるとき）だけ、ターンごとの区分けを決める。1年だけなら null。月が分からず年を数えられなければ false
+// 年の数え方と階級の進み方は、シナリオマネージャーと同じ（1月になると次の年・次の階級。シニア級のあとはずっとシニア級）
+function mgrTurnEras(c,turns){
+  if(new Set(turns).size===turns.length)return null;
+  const auto=c.turnNamePattern==='division',div=Math.max(1,Math.min(4,Number(c.turnNameDivisions)||2)),base=Math.max(1,Math.min(12,Number(c.turnNameBaseMonth)||1));
+  let months=[];
+  if(auto){
+    const fifth=new Set((Array.isArray(c.turnNameFifthWeeks)?c.turnNameFifthWeeks:[]).map(Number));
+    for(let k=0;months.length<turns.length;k++){const m=(base-1+k)%12+1;for(let j=0;j<div+(div===4&&fifth.has(m)?1:0);j++)months.push(m)}
+  }else months=turns.map(t=>Number((t.normalize('NFKC').match(/(?:^|\D)(1[0-2]|[1-9])月/)||[])[1])||0);
+  if(months.slice(0,turns.length).some(m=>!m))return false;
+  let y=0;const years=turns.map((t,i)=>{if(i&&months[i]<months[i-1])y++;return y});
+  if(!y)return false;
+  const start=auto&&div===2&&c.appRaceSchedule===true?['junior','classic','senior'].indexOf(c.appRaceStartClass):-1;
+  const byYear=Array.from({length:y+1},(_,i)=>`${i+1}年目`);
+  const byClass=start<0?null:byYear.map((_,i)=>{const k=start+i;return k<3?['ジュニア級','クラシック級','シニア級'][k]:`シニア級${k-1}年目`});
+  // すでに区分けを使っていれば、その呼び方にそろえる
+  const kinds=db.eras.map(e=>eraOrder(e)?.[0]);
+  const names=!db.eras.length?(byClass||byYear):kinds.every(k=>k==='y')?byYear:byClass&&kinds.every(k=>k==='c')?byClass:db.eras.length>y&&!kinds.some(Boolean)?db.eras.slice(0,y+1):byYear;
+  return {names:names.map(n=>findEra(n)||n),years};
+}
 $('importMgr').onchange=async ev=>{
   const f=ev.target.files[0];if(!f)return;
   try{
@@ -911,7 +1108,9 @@ $('importMgr').onchange=async ev=>{
     const j=JSON.parse(await f.text());
     if(!j.campaign||!Array.isArray(j.characters))throw new Error('マネージャーのバックアップJSONではないようです');
     const c=j.campaign,n=Number(c.turnCount)||0;
-    const turns=Array.from({length:n},(_,i)=>(c.turnNames&&c.turnNames[i])||`第${i+1}ターン`);
+    let turns=Array.from({length:n},(_,i)=>String((c.turnNames&&c.turnNames[i])||`第${i+1}ターン`));
+    const eras=mgrTurnEras(c,turns);
+    if(eras){eras.names.forEach(addEra);turns=turns.map((t,i)=>withEra(t,eras.names[eras.years[i]]))}
     const chars=j.characters.filter(x=>!x.npc);
     const nameOf=id=>j.characters.find(x=>x.id===id)?.name||'';
     const entries=(Array.isArray(j.entries)?j.entries:[]).filter(e=>!e.cancelled&&TYPES.includes(e.type)&&turns[e.turn-1]).map(e=>({turn:turns[e.turn-1],race:String(e.race||''),type:e.type,name:nameOf(e.charId)})).filter(e=>e.name&&e.race);
@@ -929,7 +1128,7 @@ $('importMgr').onchange=async ev=>{
     const others=db.periods.filter(p=>!turns.includes(p));
     db.periods=[...known,...others];
     save();renderAll();
-    setStatus('mgrStatus',`取り込みました：開催時期 ${turns.length}件／キャラクター ${chars.length}名／対象レースの出走予定 ${entries.length}件。入力欄の候補に出ます。`);
+    setStatus('mgrStatus',`取り込みました：開催時期 ${turns.length}件／キャラクター ${chars.length}名／対象レースの出走予定 ${entries.length}件。入力欄の候補に出ます。${eras?`同じ名前の開催時期が何年分もあるため、「${eras.names.join('」「')}」に分けました（呼び方は、上の「年・階級の区分け」で変えられます）。`:eras===false?'同じ名前の開催時期がありますが、名前に月が無いなどの理由で、年を分けられませんでした。':''}`);
   }catch(e){console.error(e);setStatus('mgrStatus','取り込めませんでした：'+(e.message||'ファイルを確認してください'),true)}
   finally{ev.target.value=''}
 };
@@ -1147,10 +1346,12 @@ function bulkPeriodLine(line){
   const t=line.replace(/^[・●○◎◇★☆＊*•]+[\s　]*/u,'').replace(/[:：]$/,'').trim();
   if(/^(?:(?:ジュニア|クラシック|シニア)級?[\s　]*|[0-9０-９]+年目?[\s　]*)?[0-9０-９]{1,2}月[\s　]*(?:前半|後半|上旬|中旬|下旬|第[0-9０-９]週)?$/u.test(t))return t;
   if(/^第[0-9０-９]+ターン$/u.test(t))return t;
-  return '';
+  // 頭に年・階級が付いた時期（「シニア級2年目 7月前半」や、使っている区分けの「第2部 7月前半」）
+  const own=detectEra(t),rest=splitEra(t)?.rest||(own&&t.slice(z2h(t).match(OWN_ERA_RE)[0].length).trim());
+  return rest&&rest!==t&&bulkPeriodLine(rest)?t:'';
 }
 // プレ・オープニングの戦績テンプレートの1行（「11月後半　ジャパンカップ　1着」「クラシック級11月後半　ジャパンカップ」）
-const TPL_LINE_RE=/^((?:ジュニア|クラシック|シニア)級?[\s　]*)?([0-9０-９]{1,2}月[\s　]*(?:前半|後半|上旬|中旬|下旬|第[0-9０-９]週))[\s　]+(.+)$/u;
+const TPL_LINE_RE=/^((?:(?:ジュニア|クラシック|シニア)級?[\s　]*)?[0-9０-９]+年目[\s　]*|(?:ジュニア|クラシック|シニア)級?[\s　]*)?([0-9０-９]{1,2}月[\s　]*(?:前半|後半|上旬|中旬|下旬|第[0-9０-９]週))[\s　]+(.+)$/u;
 // 読み飛ばした行をレースとして取り込むときの候補（「メイクデビューを勝ち上がれて〜」→ メイクデビュー・1着）。確認の画面の欄で直せる
 // レース名の頭に付いた記号（「◆アスター賞」の◆など）を外す
 const TPL_MARK_RE=/^[◆◇■□●○◎★☆▼▽▶►・※]+[\s　]*/u;
@@ -1183,6 +1384,10 @@ function parseBulkResults(text,def){
   // プレ・オープニングの戦績テンプレート：いまの出走者（【出走者】の行）・期（●クラシック期）・着順の無い予定の行の数
   // group：出走者の名前が書かれていないテンプレートのまとまり（「〜の足取り」の行ごと）。確認の画面で名前を入れてもらう
   // skipped：着順も「出走」も無いため、レースとして読まなかった行（確認の画面でチェックすると取り込める）
+  // 年・階級だけの見出し（「1年目」【2年目】など）。すぐ下に開催時期の行が続くときだけ、その下の時期の頭に付ける
+  // （「【1年目】」のすぐ下がレース名のときは、今までどおり「1年目」という開催時期として読む）
+  let lineEra='';
+  const px=p=>lineEra&&p&&!splitEra(p)&&!detectEra(p)?(CLASS_ERA_RE.test(lineEra)&&!findEra(lineEra)?lineEra.replace(CLASS_ERA_RE,'$1'):lineEra+' ')+p:p;
   let runner='',stage='',tplNoRank=0,group=-1;const runnerGroups=[],skipped=[];
   const lines=text.replace(/\r/g,'').split('\n');
   const threadRankRe=/^[\s┃│|　🥇🥈🥉]*([0-9０-９]+)\s*(?:着|位)(タイ|T)?\s*[:：]\s*(.+)$/u;
@@ -1209,13 +1414,19 @@ function parseBulkResults(text,def){
     let m;
     if(isSep(line))return;
     const wantRace=expectRace;expectRace=false;
+    if((m=line.match(/^(?:【(.+)】|[●○◎◇★☆■◆▼・]*[\s　]*(.+?)[\s　]*[:：]?)$/u))){
+      const e=cleanEra(m[1]||m[2]),nx=nextLine(i),br=nx.match(/^【(.+)】$/),nxTpl=TPL_LINE_RE.test(nx),pure=CLASS_ERA_RE.test(e);
+      if((findEra(e)||pure||/^(?:(?:ジュニア|クラシック|シニア)(?:級|期)?\s*)?[0-9]+年目$/u.test(e))&&(bulkPeriodLine(br?br[1]:nx)||(nxTpl&&!(pure&&!findEra(e))))){
+        lineEra=findEra(e)||e;period=px((def.period||'').trim());stage='';cur=null;threadCur=false;skipRows=false;return;
+      }
+    }
     // プレ・オープニングの戦績テンプレート：【出走者】の行・「●クラシック期」の見出し・「時期　レース名　着順」の1行
     if((m=line.match(/^【出走者】[\s　]*(.*)$/u))){runner=m[1].trim();stage='';group=-1;cur=null;threadCur=false;skipRows=false;return}
     // 「ウマ娘Aちゃんの足取り」：その下のテンプレートの出走者の名前の候補（確認の画面で直せる）
     if((m=line.match(/^(.+?)(?:ちゃん|さん|くん|君)?の(?:足取り|戦績|予定|出走予定|ローテ(?:ーション)?)[\s　]*$/u))){runner='';stage='';runnerGroups.push({line:no,hint:m[1].trim()});group=runnerGroups.length-1;cur=null;threadCur=false;skipRows=false;return}
     if((m=line.match(/^[●○◎◇★☆■・]?[\s　]*(ジュニア|クラシック|シニア)(?:級|期)?[\s　]*[:：]?$/u))){stage=m[1];cur=null;threadCur=false;skipRows=false;return}
     if((m=line.match(TPL_LINE_RE))&&!/^[0-9０-９]+\s*(?:着|位)/u.test(m[3])){
-      const p=(m[1]?m[1].replace(/級?[\s　]*$/u,''):stage)+z2h(m[2]).replace(/[\s　]/g,'');
+      const p=px((m[1]?(/年目[\s　]*$/u.test(m[1])?cleanEra(m[1])+' ':m[1].replace(/級?[\s　]*$/u,'')):stage)+z2h(m[2]).replace(/[\s　]/g,''));
       let rest=m[3].trim(),note='',rank=NO_RANK,mm;
       // 着順の書き方をそろえる：「出走！」「1着！」の「！」を外す／「（3着）」→「　3着」／「：3着」「→3着」→「　3着」
       const RANK_CORE=`[0-9０-９]+\\s*(?:着|位)|[一二三四五六七八九十]+\\s*(?:着|位)|優勝|${TEXT_RANKS}`;
@@ -1280,7 +1491,7 @@ function parseBulkResults(text,def){
     // 開催時期だけの行（「12月後半」など）。すでに使っている開催時期の名前も、次の行にレース名が続くときは開催時期として読む
     {const pl=bulkPeriodLine(line);
      const known=!pl&&knownPeriods.has(line)&&(!cur||cur.needsName||!String(lines[i-1]??'').trim())&&(lines[i+1]||'').trim()&&!rowLike((lines[i+1]||'').trim());
-     if(pl||known){period=pl||line;cur=null;threadCur=false;skipRows=false;expectRace=true;return}}
+     if(pl||known){period=px(pl||line);cur=null;threadCur=false;skipRows=false;expectRace=true;return}}
     // 記号の無いレース名の行（「・JBCスプリント」など）：次の行が「1着:」「1.」の形なら見出しとして読む
     {const nx=nextLine(i);
      if(!/^[◆▼■【]/.test(line)&&(threadRankRe.test(nx)||chakusaRe.test(nx)||/^[0-9０-９]+\s*[.．]/.test(nx))){
@@ -1293,12 +1504,12 @@ function parseBulkResults(text,def){
     if(line.startsWith('◆')){
       const t=line.slice(1).trim();
       // 種類が変わったら区分も「区分の指定がないとき」に戻す（プレ・オープニングの下の▼区分を、本編に持ち越さない）
-      preByType=false;type=def.type;
+      preByType=false;type=def.type;lineEra='';
       if(/プレ/.test(t))kind='pre';else if(/本編/.test(t))kind='main';
       else warns.push(`${no}行目：「${line}」の種類が読み取れません（「◆プレ・オープニング」「◆本編」の形で書いてください）。`);
       cur=null;return;
     }
-    if((m=line.match(/^【(.+)】$/))){period=m[1].trim();cur=null;expectRace=true;return}
+    if((m=line.match(/^【(.+)】$/))){period=px(m[1].trim());cur=null;expectRace=true;return}
     if(line.startsWith('▼')){
       const t=line.slice(1).trim();
       // ▼プレ・オープニング：区分ではなく種類として読む（戦績出力で区分の見出しだけを付けたテキストを貼り戻したとき）
@@ -1370,7 +1581,10 @@ function parseBulkResults(text,def){
     cur.results.push({rank:toRank(rank),name,note});
   }
   // 記号の無いレース名：すでにある記録（または同じテキストの中）に同じレース名があれば、レース名の書き方と開催時期をそろえる
-  const pool=[...(Array.isArray(def.records)?def.records:[]).filter(x=>x&&x.race),...recs.filter(x=>x.race&&x.period&&!x.plain)];
+  // 区分けの指定があるときは、その区分けの記録だけを見る（別の年の同じレースにそろえない）
+  const poolEras=def.era?[...new Set([...db.eras,def.era])]:[];
+  const inEra=x=>{const s=splitEra(String(x.period||''),poolEras);return s&&s.era===def.era?[{...x,period:s.rest}]:[]};
+  const pool=[...(Array.isArray(def.records)?def.records:[]).filter(x=>x&&x.race).flatMap(x=>def.era?inEra(x):[x]),...recs.filter(x=>x.race&&x.period&&!x.plain)];
   recs.forEach(r=>{
     if(!r.plain)return;
     const same=[...pool,...recs.filter(x=>x!==r&&x.plain&&x.period&&(x.fresh||!x.joined))].filter(x=>(x.kind||'main')===r.kind&&raceNorm(x.race)===raceNorm(r.race));
@@ -1428,7 +1642,7 @@ $('bulkResult').addEventListener('click',ev=>{
   else if(a==='cancel')$('bulkCancel').onclick();
   else if(a==='kind'&&(b.dataset.kind==='pre'||b.dataset.kind==='main')){
     // 入れた名前・レース名・チェックは、確認し直しても残す
-    const keep=['bulkrunner','bulkname','bulkskip','bulkskipname','bulkskiprank'].flatMap(k=>[...document.querySelectorAll(`[data-${k}]`)].map(e=>[k,e.dataset[k],e.type==='checkbox'?e.checked:e.value]));
+    const keep=['bulkera','bulkrunner','bulkname','bulkskip','bulkskipname','bulkskiprank'].flatMap(k=>[...document.querySelectorAll(`[data-${k}]`)].map(e=>[k,e.dataset[k],e.type==='checkbox'?e.checked:e.value]));
     $('bulkKind').value=b.dataset.kind;$('bulkPreview').onclick();
     keep.forEach(([k,i,v])=>{const e=document.querySelector(`[data-${k}="${i}"]`);if(!e)return;if(e.type==='checkbox')e.checked=v;else e.value=v});const top=$('bulkResult');if(top&&top.scrollIntoView)top.scrollIntoView({block:'start'})}
 });
@@ -1459,7 +1673,12 @@ $('bulkPreview').onclick=()=>{
   const text=$('bulkText').value;
   bulkParsed=null;$('bulkImport').disabled=true;
   if(!text.trim()){bulkClearPreview();return setStatus('bulkStatus','戦績のテキストを入力してください。',true)}
-  const r=parseBulkResults(text,{records:db.records,periods:db.periods,period:$('bulkPeriod').value,kind:$('bulkKind').value,type:$('bulkType').value,ptsNote:$('bulkPtsNote').checked});
+  const typedEra=cleanEra($('bulkEra').value),era=findEra(typedEra)||typedEra;
+  const r=parseBulkResults(text,{era,records:db.records,periods:[...db.periods,...db.periods.map(p=>splitEra(p)?.rest)].filter(Boolean),period:$('bulkPeriod').value,kind:$('bulkKind').value,type:$('bulkType').value,ptsNote:$('bulkPtsNote').checked});
+  [...r.recs,...(r.skipped||[])].forEach(x=>{x.period=withEra(x.period,era)});r.era=era;
+  // 本編の時期の頭に書かれていて、まだ使っていない年・階級。「○年目」があるか2つ以上あれば、分ける印を最初から付けておく
+  r.found=[];r.recs.forEach(x=>{const e=x.kind==='main'&&!splitEra(x.period)&&!(era&&splitEra(x.period,[...db.eras,era]))?detectEra(x.period):'';if(e&&!findEra(e,r.found))r.found.push(e)});
+  r.useFound=r.found.length>1||r.found.some(e=>/年目$/u.test(e));
   const exist=new Set(db.records.map(bulkKey));
   const dupN=r.recs.filter(x=>exist.has(bulkKey(x))).length;
   const seen=new Map();r.recs.forEach(x=>seen.set(bulkKey(x),(seen.get(bulkKey(x))||0)+1));
@@ -1486,6 +1705,10 @@ $('bulkPreview').onclick=()=>{
     if(dupN)html+=`<p class="warn">すでにある記録と同じもの：${dupN}件（${mode==='skip'?'取り込みません':mode==='replace'?'置き換えます':mode==='merge'?'着順を足す・直す（下の一覧に、変わるところを出しています）':'別の記録として追加します'}）</p>`;
     // 「取り込まない」のままだと、すでにある記録に着順を足せないので知らせる
     if(mode==='skip'&&r.recs.some((x,i)=>exist.has(bulkKey(x))&&plan[i]&&(plan[i].changed.length||plan[i].added.length)))html+=`<p class="warn"><b>すでにある記録に、着順を足したり直したりできる内容があります。足すときは、上の「同じ記録（…）がすでにあるとき」を「着順を足す・直す」にして、もう一度「内容を確認する」を押してください。</b></p>`;
+    // 区分けを使っているのに付いていない時期は、別の年の記録とまざるおそれがあるので知らせる
+    const noEraN=!era&&usedEras().length?r.recs.filter(x=>x.kind==='main'&&!splitEra(x.period)&&!detectEra(x.period)).length:0;
+    if(noEraN)html+=`<p class="warn"><b>年・階級の区分けが付いていないレースが${noEraN}件あります。上の「年・階級の区分け」に入れて、もう一度「内容を確認する」を押すと、その区分けで記録します（このままでも取り込めます）。</b></p>`;
+    if(r.found.length)html+=`<p><label style="font-weight:normal"><input type="checkbox" data-bulkera="1"${r.useFound?' checked':''} style="width:auto;margin-right:6px">書いてある年・階級（${r.found.map(esc).join('・')}）を、「年・階級の区分け」として使う</label></p>`;
     if(inTextDup)html+=`<p class="warn">貼り付けたテキストの中に、同じ記録が重なっているもの：${inTextDup}件</p>`;
     // テンプレートの形の行は、選んだ種類で記録する。本編とプレ・オープニングを取り違えないよう、どちらとして記録するかを出す
     const tplKinds=[...new Set([...r.recs.filter(x=>x.tpl),...skippedRows].map(x=>x.kind))];
@@ -1507,7 +1730,7 @@ $('bulkPreview').onclick=()=>{
   bulkParsed=r;$('bulkImport').disabled=false;
   setStatus('bulkStatus',runnerN?'出走者の名前を確かめてから、「この内容で取り込む」を押してください。':unnamedN?'レース名を入れてから、「この内容で取り込む」を押してください。':'内容を確認して、よければ「この内容で取り込む」を押してください。');
 };
-['bulkPeriod','bulkKind','bulkType','bulkDup','bulkPtsNote','bulkText'].forEach(id=>$(id).addEventListener('input',()=>{bulkParsed=null;$('bulkImport').disabled=true}));
+['bulkEra','bulkPeriod','bulkKind','bulkType','bulkDup','bulkPtsNote','bulkText'].forEach(id=>$(id).addEventListener('input',()=>{bulkParsed=null;$('bulkImport').disabled=true}));
 // 確認の画面で、読み飛ばした行のうちチェックを入れたものを、着順なしのレースとして足した写しを作る（確認の画面の内容は書き換えない）
 function bulkWithSkipped(parsed){
   const recs=parsed.recs.map(x=>({...x,results:x.results.map(y=>({...y}))}));
@@ -1558,6 +1781,8 @@ $('bulkImport').onclick=()=>{
     db.records.push({id:uid(),period:r.period,race:r.race,type:r.type,kind:r.kind,results:r.results.map(x=>({...x}))});
     added++;
   });
+  if(recs.some(r=>splitEra(r.period,[...new Set([...db.eras,bulkParsed.era])].filter(Boolean))?.era===bulkParsed.era))addEra(bulkParsed.era);
+  {const c=document.querySelector('[data-bulkera]');if(c?c.checked:bulkParsed.useFound)(bulkParsed.found||[]).forEach(addEra)}
   bulkPlacePeriods([...recs].sort((a,b)=>(a.line||0)-(b.line||0)).map(r=>r.period));
   if(!save()){db=normalize(JSON.parse(bulkBackup));bulkBackup=null;renderAll();return}
   bulkAfter=JSON.stringify(db);
@@ -1590,7 +1815,7 @@ $('bulkUndo').onclick=()=>{
   setStatus('bulkStatus','取り込む前の状態に戻しました。'+(restored?'取り込んだテキストは入力欄に戻してあるので、直して「内容を確認する」からやり直せます。':''));
 };
 
-function renderAll(){drawLists();drawList();drawOutput();drawPeriodManage();drawRename()}
+function renderAll(){drawLists();drawList();drawOutput();drawPeriodManage();drawEraManage();drawRename()}
 drawRows();renderAll();
 let startTab='input';try{startTab=localStorage.getItem(TABKEY)||'input'}catch{}
 showTab(startTab);
